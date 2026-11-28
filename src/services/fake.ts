@@ -22,6 +22,7 @@ import {
 import { rulesFromTemplate } from "@/domain/engine/templates";
 import { explain } from "@/domain/explain";
 import { Decimal, dec, isPositiveAmount, toAmount, type Amount } from "@/domain/money";
+import { beloPrices } from "@/adapters/prices/belo-public";
 import { buildQuote, parsePriceList, toBase, type Quote } from "@/domain/quote";
 import { localDayRange, localMonthRange } from "@/domain/time";
 import {
@@ -68,10 +69,21 @@ type AccountState = {
 export type FakeOptions = {
   /** Injectable clock, for tests. */
   now?: () => Date;
+  /**
+   * Quote provider for getQuote. Defaults to the fixed snapshot so tests stay deterministic and
+   * never hit the network; getFakeServices() injects the live Belo adapter. Only getQuote uses it:
+   * the engine (toBase / amountInBase / proposal quotes) always runs on the snapshot.
+   */
+  quotes?: QuoteProvider;
 };
+
+export type QuoteProvider = (from: string, to: string, amount: Amount) => Promise<Quote | null>;
+
+const snapshotQuotes: QuoteProvider = async (from, to, amount) => buildQuote(PRICE_BOOK, from, to, amount, PRICE_META);
 
 export function createFakeServices(options: FakeOptions = {}): Services {
   const clock = options.now ?? (() => new Date());
+  const quotes = options.quotes ?? snapshotQuotes;
   const accounts = new Map<string, AccountState>();
   const tokens = new Map<string, { accountId: string; connectionId: string }>();
 
@@ -326,7 +338,11 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       if (!isPositiveAmount(amount)) {
         throw new ServiceError("invalid_input", "El monto debe ser un decimal mayor que cero.");
       }
-      return buildQuote(PRICE_BOOK, from, to, amount, PRICE_META);
+      try {
+        return await quotes(from, to, amount);
+      } catch {
+        return snapshotQuotes(from, to, amount);
+      }
     },
 
     async proposeOperation(accountId, input: ProposeInput) {
@@ -621,7 +637,9 @@ export function createFakeServices(options: FakeOptions = {}): Services {
 const globalForFake = globalThis as unknown as { bancaFakeServices?: Services };
 
 export function getFakeServices(): Services {
-  globalForFake.bancaFakeServices ??= createFakeServices();
+  globalForFake.bancaFakeServices ??= createFakeServices({
+    quotes: (from, to, amount) => beloPrices.getQuote(from, to, amount),
+  });
   return globalForFake.bancaFakeServices;
 }
 
