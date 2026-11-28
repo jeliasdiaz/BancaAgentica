@@ -11,6 +11,7 @@ import { SESSION_COOKIE } from "./session";
 const BASE = "https://demo.example";
 const SECRET = "test-secret-0123456789abcdef";
 const ADMIN = "cron-secret-for-tests-0123456789";
+const KEY = "owner-key-for-tests-0123456789";
 
 let services: Services;
 let api: ReturnType<typeof createDemoApi>;
@@ -21,6 +22,7 @@ beforeEach(() => {
     secret: () => SECRET,
     limiter: createRateLimiter({ limit: 50 }),
     adminToken: () => ADMIN,
+    ownerKey: () => KEY,
   });
 });
 
@@ -50,12 +52,16 @@ describe("demo sandbox", () => {
     expect(cookieAttrs).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
 
     const current = await (await api.currentDemo(req("/api/demo", { cookie }))).json();
-    expect(current).toEqual({ accountId: body.accountId, shared: false });
+    expect(current).toEqual({ accountId: body.accountId, shared: false, canDecide: true });
     expect((await services.getMandate(body.accountId)).template).toBe("escudo");
   });
 
   it("without a cookie, or with a forged one, the browser sees the shared demo account", async () => {
-    expect(await (await api.currentDemo(req("/api/demo"))).json()).toEqual({ accountId: DEMO_ACCOUNT_ID, shared: true });
+    expect(await (await api.currentDemo(req("/api/demo"))).json()).toEqual({
+      accountId: DEMO_ACCOUNT_ID,
+      shared: true,
+      canDecide: false,
+    });
     const forged = await api.currentDemo(req("/api/demo", { cookie: "eyJhIjoieCJ9.forged" }));
     expect((await forged.json()).shared).toBe(true);
   });
@@ -89,6 +95,53 @@ describe("demo sandbox", () => {
     expect(wrong.status).toBe(403);
     const admin = await api.resetDemo(req("/api/demo/reset", { method: "POST", headers: { authorization: `Bearer ${ADMIN}` } }));
     expect(await admin.json()).toEqual({ accountId: DEMO_ACCOUNT_ID, shared: true, reset: true });
+  });
+});
+
+describe("owner of the shared demo account", () => {
+  const enter = (key: unknown) => api.enterAsOwner(req("/api/demo/owner", { method: "POST", body: { key } }));
+
+  it("the right key gives a cookie that decides; a wrong one gives nothing", async () => {
+    const ok = await enter(KEY);
+    expect(ok.status).toBe(200);
+    const cookie = ok.cookies.get(SESSION_COOKIE);
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax" });
+    const current = await (await api.currentDemo(req("/api/demo", { cookie: cookie?.value }))).json();
+    expect(current).toEqual({ accountId: DEMO_ACCOUNT_ID, shared: true, canDecide: true });
+
+    for (const bad of ["nope", `${KEY}x`, KEY.slice(0, -1), "", 5]) {
+      const res = await enter(bad);
+      expect(res.status).toBe(403);
+      expect(res.cookies.get(SESSION_COOKIE)).toBeUndefined();
+    }
+  });
+
+  it("caps the attempts, and says so when OWNER_KEY is missing", async () => {
+    api = createDemoApi(services, { secret: () => SECRET, limiter: createRateLimiter({ limit: 2 }), ownerKey: () => KEY });
+    expect([(await enter("a")).status, (await enter("b")).status, (await enter(KEY)).status]).toEqual([403, 403, 429]);
+    api = createDemoApi(services, { secret: () => SECRET, limiter: createRateLimiter({ limit: 2 }), ownerKey: () => null });
+    expect((await enter(KEY)).status).toBe(503);
+  });
+
+  it("a visitor cannot create or revoke agent tokens, or reset, on the shared account", async () => {
+    const { connection, token } = await services.createAgentConnection(DEMO_ACCOUNT_ID, "Claude del dueño");
+    expect((await api.createConnection(req("/api/connections", { method: "POST" }))).status).toBe(403);
+    const revoke = await api.revokeConnection(req(`/api/connections/${connection.id}`, { method: "DELETE" }), connection.id);
+    expect(revoke.status).toBe(403);
+    expect(await services.resolveToken(token)).not.toBeNull();
+    expect((await api.resetDemo(req("/api/demo/reset", { method: "POST" }))).status).toBe(403);
+    expect(await services.listAgentConnections(DEMO_ACCOUNT_ID)).toHaveLength(1);
+  });
+
+  it("the owner can, and leaving forgets the cookie", async () => {
+    const cookie = (await enter(KEY)).cookies.get(SESSION_COOKIE)?.value;
+    const created = await api.createConnection(req("/api/connections", { method: "POST", cookie }));
+    expect(created.status).toBe(201);
+    const { connection } = await created.json();
+    const revoke = await api.revokeConnection(req(`/api/connections/${connection.id}`, { method: "DELETE", cookie }), connection.id);
+    expect(revoke.status).toBe(204);
+    expect((await api.resetDemo(req("/api/demo/reset", { method: "POST", cookie }))).status).toBe(200);
+    expect((await api.leave()).cookies.get(SESSION_COOKIE)).toMatchObject({ value: "", maxAge: 0 });
   });
 });
 

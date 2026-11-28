@@ -36,7 +36,7 @@ export default function ApprovePage({ params }: PageProps<"/aprobar/[id]">) {
 
 async function Approval({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { accountId } = await currentAccount();
+  const { accountId, canDecide } = await currentAccount();
   const services = getServices();
   const [op, overview] = await Promise.all([
     UUID_RE.test(id) ? services.getOperation(accountId, id) : Promise.resolve(null),
@@ -66,7 +66,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
     <>
       <section className="mt-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Tone tone={status.tone}>{status.label}</Tone>
+          <Tone tone={status.tone}>{pending && !canDecide ? "Esperando a su dueño" : status.label}</Tone>
           {pending && op.approvalExpiresAt ? (
             <span className="text-sm text-wait">
               <TimeLeft until={op.approvalExpiresAt} />
@@ -105,7 +105,19 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
         </dl>
       )}
 
-      {pending ? (
+      {pending && !canDecide ? (
+        <div className="pb-16">
+          <p className="mt-6 rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] leading-6 text-ink">
+            Esta operación la decide el dueño de la cuenta, desde su celular. Desde aquí solo se puede ver.
+          </p>
+          <Link
+            href="/"
+            className="btn-press mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl border border-line-strong bg-surface text-base font-medium text-ink no-underline hover:bg-paper"
+          >
+            Volver al inicio
+          </Link>
+        </div>
+      ) : pending ? (
         <>
           <p className="mt-4 max-w-prose text-sm leading-6 text-ink-2">
             Si apruebas, el motor vuelve a revisar los límites duros con el precio de ese momento antes de ejecutar.

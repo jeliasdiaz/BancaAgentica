@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { unfreezeCard } from "@/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { CreateSandbox } from "@/components/create-sandbox";
 import { TimeLeft } from "@/components/time-left";
 import { ChevronRight, SectionTitle, Skeleton, Tone, Wordmark } from "@/components/ui";
 import { formatAmount } from "@/domain/money";
@@ -26,7 +27,7 @@ export default function Home() {
 }
 
 async function HomeContent() {
-  const { accountId, shared } = await currentAccount();
+  const { accountId, shared, canDecide } = await currentAccount();
   const overview = await getServices().getAccountOverview(accountId);
   const { account, balances, card, mandate, pendingApprovals, recentActivity } = overview;
   const pending = pendingApprovals.length;
@@ -36,11 +37,22 @@ async function HomeContent() {
     <>
       <AutoRefresh />
       <section className="mt-6">
-        <p className="text-sm text-ink-2">{shared ? "Cuenta de demo compartida" : "Tu cuenta de demo"}</p>
+        <p className="text-sm text-ink-2">
+          {!shared ? "Tu cuenta de demo" : canDecide ? "Cuenta de demo compartida, tú decides" : "Cuenta de demo compartida, solo lectura"}
+        </p>
         <h1 className="mt-1 text-[28px] leading-tight font-semibold tracking-tight text-balance">
-          {pending === 0 ? "Nada por aprobar" : pending === 1 ? "Tienes 1 operación por aprobar" : `Tienes ${pending} operaciones por aprobar`}
+          {pending === 0
+            ? "Nada por aprobar"
+            : `${canDecide ? "Tienes" : "Hay"} ${pending} ${pending === 1 ? "operación" : "operaciones"} por aprobar`}
         </h1>
-        {pending === 0 ? (
+        {!canDecide ? (
+          <div className="mt-3">
+            <p className="max-w-prose text-[15px] leading-6 text-ink-2">
+              Aquí solo decide su dueño. Para aprobar, rechazar y conectar tu propio agente, crea tu cuenta de demo.
+            </p>
+            <CreateSandbox />
+          </div>
+        ) : pending === 0 ? (
           <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
             Cuando tu agente proponga algo que tu mandato no deja pasar solo, aparece aquí para que lo decidas.
           </p>
@@ -61,7 +73,7 @@ async function HomeContent() {
                     {op.approvalExpiresAt ? <TimeLeft until={op.approvalExpiresAt} /> : "Esperando tu aprobación"}
                   </span>
                 </span>
-                <span className="text-sm font-medium text-accent">Revisar</span>
+                <span className="text-sm font-medium text-accent">{canDecide ? "Revisar" : "Ver"}</span>
                 <ChevronRight className="text-ink-2" />
               </Link>
             </li>
@@ -86,14 +98,16 @@ async function HomeContent() {
                 </p>
                 <p className="mt-1 text-sm text-ink-2">Frenar es gratis; soltarla solo lo haces tú.</p>
               </div>
-              <form action={unfreezeCard}>
-                <button
-                  type="submit"
-                  className="btn-press h-11 w-full rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-ink hover:bg-paper"
-                >
-                  Descongelar la tarjeta
-                </button>
-              </form>
+              {canDecide ? (
+                <form action={unfreezeCard}>
+                  <button
+                    type="submit"
+                    className="btn-press h-11 w-full rounded-xl border border-line-strong bg-surface text-[15px] font-medium text-ink hover:bg-paper"
+                  >
+                    Descongelar la tarjeta
+                  </button>
+                </form>
+              ) : null}
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
