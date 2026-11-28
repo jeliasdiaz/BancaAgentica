@@ -1,4 +1,5 @@
 import { Decimal, dec, formatAmount, formatPercent } from "@/domain/money";
+import { yieldInfo, YIELD_RATES_AS_OF, YIELD_RATES_SOURCE } from "@/domain/yield-rates";
 import type { Quote } from "@/domain/quote";
 import { TEMPLATES } from "@/domain/engine/templates";
 import type { OperationKind, TemplateId, Verdict, VerdictCode } from "@/domain/engine/rules";
@@ -245,7 +246,7 @@ function ruleReason(op: OperationRecord, code: VerdictCode, c: WhyCtx): string {
       return `pasa lo que ${mandate} deja pagar solo (hasta ${money("per_operation")} por operación y ${money("per_day")} al día${usedToday(d, base)}), ${decisionTail(op)}`;
     case "internal_within_mandate":
       return op.kind === "yield_deposit"
-        ? `mover plata entre tus propios saldos está permitido por ${mandate} y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar`
+        ? `mover plata entre tus propios saldos está permitido por ${mandate} y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar. Es una simulación: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías${yieldRateNote(String(op.params.currency ?? base))}`
         : `mover plata entre tus propios saldos está permitido por ${mandate}; la plata no sale de tu cuenta`;
     case "mandate_change_requires_signature":
       return "cambiar un mandato siempre lo firmas tú; el agente solo puede proponerlo";
@@ -438,6 +439,14 @@ function formatRate(value: string, currency: string): string {
 
 function dateText(iso: string, timezone = "America/Bogota"): string {
   return new Intl.DateTimeFormat("es-CO", { timeZone: timezone, day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+}
+
+/** "; hoy COLt rinde 14,23 % anual (fuente: MCP de belo, 2026-11-28)"; empty when the currency has no known rate. */
+function yieldRateNote(currency: string): string {
+  const info = yieldInfo(currency);
+  if (!info) return "";
+  const temp = info.temporary ? ", sin contar campañas temporales" : "";
+  return `; hoy ${currency} rinde ${info.ratePct} anual (fuente: ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF})${temp}`;
 }
 
 function kindLabel(kind: string): string {

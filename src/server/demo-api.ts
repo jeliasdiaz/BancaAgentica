@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createRateLimiter, type RateLimiter } from "@/mcp/rate-limit";
 import { ServiceError, type Services } from "@/services/contracts";
 import {
+  normalizeKey,
   ownerKey as ownerKeyFromEnv,
   resolveAccount,
   sameSecret,
@@ -27,7 +28,7 @@ import {
 // whoever is not its owner can only look.
 
 const createDemoSchema = z.object({ template: z.enum(["freelancer", "escudo", "boveda"]).optional() }).strict();
-const ownerSchema = z.object({ key: z.string().min(1).max(200) }).strict();
+const ownerSchema = z.object({ key: z.string().min(1).max(400) }).strict();
 const createConnectionSchema = z.object({ label: z.string().trim().min(1).max(60).optional() }).strict();
 
 /** Up to 5 sandboxes or tokens per minute per visitor: enough for a person, not for a script. */
@@ -123,8 +124,14 @@ export function createDemoApi(
       const key = ownerKey();
       if (!key) return json({ error: "not_configured", message: "Falta OWNER_KEY en el servidor." }, 503);
       const parsed = ownerSchema.safeParse(await readJson(req));
-      if (!parsed.success || !sameSecret(parsed.data.key, key)) {
-        return json({ error: "wrong_key", message: "Esa llave no es." }, 403);
+      const given = parsed.success ? normalizeKey(parsed.data.key) : "";
+      if (!sameSecret(given, key)) {
+        // The length of a random key is no secret, and it tells a cut paste from a key of another run.
+        const why =
+          given.length === key.length
+            ? "Tiene el largo correcto pero no coincide: es de otra generación, o cambiaste OWNER_KEY en Vercel y falta Redeploy."
+            : `La del servidor tiene ${key.length} caracteres y la que pegaste tiene ${given.length}.`;
+        return json({ error: "wrong_key", message: `Esa llave no es. ${why}` }, 403);
       }
       const res = json({ owner: true });
       res.cookies.set(sessionCookie(signOwnerSession(key, secret())));
