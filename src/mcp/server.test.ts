@@ -1,9 +1,10 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Services } from "@/services/contracts";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "@/services/fake";
 import { createRateLimiter } from "./rate-limit";
 import { createMandateMcpHandler, SERVER_INSTRUCTIONS, tokenFromPath } from "./server";
+import { INTERNAL_ERROR_TEXT } from "./tools";
 
 // End to end: the official MCP client talks to the real handler, in memory (no network).
 const URL_MCP = "http://localhost/api/mcp";
@@ -295,6 +296,32 @@ describe("mandates MCP server", () => {
 
     now += 60_000;
     expect((await pay()).isError).toBeFalsy();
+  });
+
+  it("never hands the agent a raw server error, and logs it instead", async () => {
+    const leak = "Failed query: select * from operations\nconnect ECONNREFUSED aws-2-us-east-1.pooler.supabase.com postgres.someprojectref";
+    const broken: Services = { ...services, getAccountOverview: () => Promise.reject(new Error(leak)) };
+    handler = createMandateMcpHandler(broken, { limiter: createRateLimiter({ limit: 10 }) });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const client = await connect(await tokenForDemo());
+      const result = await client.callTool({ name: "get_balances", arguments: {} });
+      expect(result.isError).toBe(true);
+      const { text, data } = payload(result);
+      expect(data).toEqual({ error: "internal" });
+      expect(text.startsWith(INTERNAL_ERROR_TEXT)).toBe(true);
+      for (const secret of ["ECONNREFUSED", "pooler", "someprojectref", "select"]) expect(text).not.toContain(secret);
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("still passes expected errors through, like an unknown operation id or invalid input", async () => {
+    const client = await connect(await tokenForDemo());
+    const zero = await client.callTool({ name: "get_quote", arguments: { from: "USDT", to: "COLt", amount: "0" } });
+    expect(zero.isError).toBe(true);
+    expect(payload(zero).data).toEqual({ error: "invalid_input" });
   });
 
   it("accepts the token in the path (/api/mcp/<token>) without an Authorization header", async () => {
