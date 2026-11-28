@@ -80,11 +80,11 @@ queda cerrada.
   - Producto: `docs/**` y `README.md`
 
   Antes de tocar la carpeta de otro carril, avisa.
-- **Contratos:** `src/domain/engine/types.ts`, `src/domain/engine/rules.ts` y
+- **Contratos:** `src/domain/engine/rules.ts` (tipos y esquema del motor) y
   `src/services/contracts.ts`. Cambiarlos exige un PR con la etiqueta `contrato` y revisión de los
   carriles que los usan.
-- **Fake:** `SERVICES=fake` (el valor por defecto) usa `src/services/fake.ts`, en memoria y con el
-  motor real. Así se trabaja sin base de datos.
+- **Fake:** `SERVICES=fake` usa `src/services/fake.ts`, en memoria y con el motor real (issue #5).
+  Así la interfaz y el MCP avanzan sin esperar a los servicios reales.
 - **Flujo de git:** una rama por issue (`carril/tema`), PR pequeño con `Closes #N`, CI verde y una
   revisión rápida. Nadie empuja directo a `main`.
 

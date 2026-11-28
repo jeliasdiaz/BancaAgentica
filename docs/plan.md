@@ -12,8 +12,10 @@
 2. Lee [propuesta.md](propuesta.md) (10 min) y la parte de tu carril en [arquitectura.md](arquitectura.md).
 3. Corre `npm install` y `npm test`; los tests deben pasar. Con `npm run dev` levantas la app en
    http://localhost:3000.
-4. Todavía no hay base de datos: por defecto la app usa un fake en memoria (`SERVICES=fake`), que ya
-   corre el motor real.
+4. La base de datos ya está migrada en Supabase. Las cadenas de conexión se pasan por privado y van en
+   `.env.local` (ver el [README](../README.md)), nunca en el repo ni en el grupo. Mientras llegan los
+   servicios reales, la interfaz y el MCP trabajan contra un fake en memoria (`SERVICES=fake`, issue
+   #5), que usa el motor real.
 5. Si trabajas con un asistente de IA, pídele que lea primero `CLAUDE.md` y `docs/`.
 6. Toma un issue de tu carril, asígnatelo, crea tu rama (`carril/tema`) y abre el PR con
    `Closes #N`.
@@ -37,18 +39,18 @@ Cada carril es dueño de sus carpetas; así casi no hay conflictos de git.
 
 | Carril | Dueño | Carpetas | Responsabilidades | Respaldo |
 |---|---|---|---|---|
-| **Motor y dominio** | _por definir_ | `src/domain/**` | `evaluate()` y casos borde, `evaluateCardCharge()`, plantillas, `explain()`, dinero, tests | Datos |
-| **Datos y servicios** | _por definir_ (sugerido: quien tiene la cuenta de Supabase) | `src/db/**`, `src/services/**`, `src/adapters/**`, `drizzle/**` | Esquema, migraciones, semilla, operaciones con transacción e idempotencia, Belo simulado, precios, cron, cuentas de demo, suscripciones | Motor |
-| **MCP, integración y despliegue** | _por definir_ (sugerido: Jose) | `src/mcp/**`, `src/app/api/**`, `.github/**` | Servidor MCP y tokens, conectar Claude, deploy en Vercel, variables de entorno, mantener `main` sana, revisar PRs | Interfaz |
-| **Interfaz móvil** | _por definir_ | `src/app/**` (páginas), `src/components/**` | Inicio, aprobar, mandato, simulador, conectar, suscripciones; capturas a 390 y 360 px en cada PR | MCP |
-| **Producto, pitch y comunidad** | _por definir_ (puede no programar) | `docs/**`, `README.md` | Guion, diapositivas, video, README, Construye en Público, entrevista, preguntas a mentores, prueba del guion, mantener el tablero, textos | Todos |
+| **Motor y dominio** | Willmar | `src/domain/**` | `evaluate()` y casos borde, `evaluateCardCharge()`, plantillas, `explain()`, dinero, tests | Datos |
+| **Datos y servicios** | Yader | `src/db/**`, `src/services/**`, `src/adapters/**`, `drizzle/**` | Esquema, migraciones, semilla, operaciones con transacción e idempotencia, Belo simulado, precios, cron, cuentas de demo, suscripciones | Motor |
+| **MCP, integración y despliegue** | Jose | `src/mcp/**`, `src/app/api/**`, `.github/**` | Servidor MCP y tokens, conectar Claude, deploy en Vercel, variables de entorno, mantener `main` sana, revisar PRs | Interfaz |
+| **Interfaz móvil** | Eliud | `src/app/**` (páginas), `src/components/**` | Inicio, aprobar, mandato, simulador, conectar, suscripciones; capturas a 390 y 360 px en cada PR | MCP |
+| **Producto, pitch y comunidad** | Eduardo | `docs/**`, `README.md` | Guion, diapositivas, video, README, Construye en Público, entrevista, preguntas a mentores, prueba del guion, mantener el tablero, textos | Todos |
 
 ## Contratos primero
 
 Para que nadie espere a nadie:
 
-- **`src/domain/engine/types.ts`** y **`src/domain/engine/rules.ts`**: tipos del dominio y esquema del
-  mandato.
+- **`src/domain/engine/rules.ts`**: tipos del dominio (propuestas, contexto, veredictos) y esquema
+  zod del mandato.
 - **`src/services/contracts.ts`**: las funciones que llaman la interfaz y el MCP. Todas las que
   mueven plata devuelven un `OperationResult`.
 - **`src/services/fake.ts`**: implementación en memoria que usa el motor real. Interfaz y MCP
