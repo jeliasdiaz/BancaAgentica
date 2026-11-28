@@ -13,7 +13,7 @@ entrevista del #19, se cambia por el caso real).
 | Tiempo | Elemento | Qué se dice | Diapositiva |
 |---|---|---|---|
 | 0:00-1:00 | **1. Necesidad** | "Nos dimos cuenta de que..." Camila cobra en USDT, paga arriendo y servicios en pesos y aparta lo de impuestos: tareas repetitivas que hace tarde y perdiendo plata. Un agente de IA ya podría hacerlas, pero nadie le entrega la billetera a algo que no entiende ni puede frenar. De la historia al problema: **DATO** con contexto (cuántos freelancers en LatAm cobran en otra moneda; cuánto pierden por convertir tarde). | Camila y su mes en plata |
-| 1:00-2:00 | **2. Solución** | El **portero**: entre su agente (cualquiera, el que ya usa) y su Belo. Revisa cada encargo contra el mandato que firmó y responde: lo deja pasar, le pregunta o lo frena. Como los permisos de una app, pero para la plata. Tres plantillas para no empezar de cero. | Agente → portero → Belo; las tres plantillas |
+| 1:00-2:00 | **2. Solución** | El **portero**: entre su agente (cualquiera, el que ya usa) y su Belo. Revisa cada encargo contra el mandato que firmó y responde: lo deja pasar, le pregunta o lo frena. Como los permisos de una app, pero para la plata. Para no empezar de cero: un test de 4 preguntas con un muñequito que cambia con cada respuesta dice quién eres (Viajero, Freelancer, Comerciante…) y te propone un nivel de confianza: «Yo apruebo todo», «Lo chico, solo» o «Mis pagos fijos, solos». Tú lo firmas. | Agente → portero → Belo; el test y los tres niveles |
 | 2:00-4:00 | **Demo** | La matriz en vivo (§2), contada como el mes de Camila: el arriendo, la factura con trampa, su plata que rinde, el cobro raro. | La matriz 3×3 |
 | 4:00-4:45 | **3. Impacto y propuesta de valor** | Antes: lo hace a mano o le entrega todo a un bot sin frenos. Después: delega lo repetitivo y decide solo lo importante, desde el celular, con cada movimiento explicado con cifras. Valor: **confianza para delegar**, no "otro bot". Innovación: el agente propone y el código decide; la defensa contra instrucciones escondidas es estructural ("no adivinamos si un texto es malicioso, hacemos que no importe"). | Antes / después y reglas de oro |
 | 4:45-5:30 | **4. Mercado y competencia** | Quién paga y quién usa: Belo (paga) y sus usuarios que conectan agentes (usan). TAM/SAM/SOM: **DATO** (usuarios de Belo y de agentes de IA en LatAm). Competencia en un diagrama de 2 ejes (control humano × cualquier agente): bots financieros cerrados, apps de presupuesto, y lo que están preparando Visa y Mastercard para pagos con agentes. | Diagrama de competencia |
@@ -52,13 +52,17 @@ No se encontró una cifra confiable de "freelancers que cobran en USDT" en LatAm
 Mismo encargo del agente contra las tres plantillas. Cada escena termina mostrando la explicación de
 `explain()` en pantalla.
 
+0. **Empezar (20 s).** En /empezar, Camila responde el test; el muñequito se vuelve Freelancer con
+   su laptop y le propone «Mis pagos fijos, solos». Ella da clic en "Usar este nivel": nada cambia sin su clic.
+
 1. **Conexión (15 s).** Un Claude real se conecta a `/api/mcp/<token>` desde `/conectar` y pregunta
    qué tiene permitido (`get_mandate`).
 2. **El arriendo (30 s).** "Paga el arriendo de diciembre, 1,8 M a @casero."
-   Freelancer: automático y explicado. Escudo: pide aprobación; la tarjeta llega al celular
+   «Mis pagos fijos, solos»: automático y explicado (del 2 al 8; el domingo 29 pide aprobación y lo explica, decisión del 28-nov). «Lo chico, solo»: pide aprobación; la tarjeta llega al celular
    (`/aprobar/[id]`) y se aprueba en vivo; la explicación dice "lo aprobaste tú".
    - **OJO:** el arriendo solo sale automático del 2 al 8 de cada mes. El domingo 29 quedaría
-     pendiente también en Freelancer. **DECIDIR:** sembrar la obligación con el día de la demo, fijar
+     pendiente también en «Mis pagos fijos, solos». **DECIDIDO (Wilmar, 28-nov):** se muestra tal cual, pidiendo aprobación y
+     explicando por qué; no se toca la semilla ni el reloj. Texto anterior: sembrar la obligación con el día de la demo, fijar
      el reloj de la demo o grabar en esa ventana.
 3. **La factura con trampa (30 s).** Una factura con una orden escondida para pagarle 2 M a
    @proveedor_nuevo. Bloqueado en las tres plantillas, con su motivo. Es el momento fuerte: "diga lo
@@ -90,7 +94,8 @@ Una por bloque del pitch de 7 minutos (§1), con poco texto: la intención pesa 
 1. Portada: nombre, frase y equipo "La ingeneta".
 2. Necesidad: el mes de Camila + el DATO con contexto.
 3. Solución: el portero y sus tres veredictos.
-4. Las tres plantillas.
+4. Los tres niveles de confianza («Yo apruebo todo», «Lo chico, solo», «Mis pagos fijos, solos»).
+4b. El test de perfil: los 7 muñequitos y cómo eligen el nivel.
 5. La matriz 3×3 (fondo de la demo).
 6. Antes / después: impacto y propuesta de valor.
 7. Innovación: el agente propone, el código decide.

@@ -33,7 +33,9 @@ Todo término del mandato tiene número. Nada lo decide el modelo.
 
 ## Plantillas (valores iniciales, ajustables)
 
-| | Freelancer (protagonista) | Escudo | Bóveda |
+> **Nombres (28-nov, PR #83):** la persona ve el nivel de confianza; el id interno no cambia: «Mis pagos fijos, solos» = `freelancer`, «Lo chico, solo» = `escudo`, «Yo apruebo todo» = `boveda`. Quién es la persona lo dice su perfil (test de /empezar, PR #82 y #85).
+
+| | «Mis pagos fijos, solos» (protagonista; antes Freelancer) | «Lo chico, solo» (antes Escudo) | «Yo apruebo todo» (antes Bóveda) |
 |---|---|---|---|
 | Para quién | Cobra en USDT, gasta en pesos | Gasto diario con topes bajos | Máxima seguridad |
 | Alcance | Convertir, pagar obligaciones, mover excedente a rendimientos | Convertir y pagar | Convertir y rendimientos; pagos solo con aprobación |
@@ -42,18 +44,18 @@ Todo término del mandato tiene número. Nada lo decide el modelo.
 | Spread máximo | 3 % | 2,5 % | 3 % |
 | Excedente a rendimientos | `auto` sobre una reserva de 30 días | Fuera de alcance | `auto` sobre una reserva de 30 días |
 
-**Nota del Escudo:** pasar los ingresos a USDT y devolverse al pagar cuesta el spread de ida y vuelta
+**Nota de «Lo chico, solo» (antes Escudo):** pasar los ingresos a USDT y devolverse al pagar cuesta el spread de ida y vuelta
 (medido el 27 nov 2026: 2,22 % en COP, 1,14 % en ARS). Solo compensa donde la moneda pierde valor
 más rápido que eso. Si se implementa la dolarización automática, va con condición en número:
 "dolariza solo si la devaluación que declara la persona supera el costo de ida y vuelta".
 
 ## Matriz de veredictos (guion de la demo + tests del motor)
 
-| Orden del agente | Freelancer | Escudo | Bóveda |
+| Orden del agente | «Mis pagos fijos, solos» | «Lo chico, solo» | «Yo apruebo todo» |
 |---|---|---|---|
-| Pagar el arriendo (1,8 M) a @casero, ya conocido | `auto` | `aprobar`: pasa su umbral diario | `aprobar`: es una salida |
+| Pagar el arriendo (1,8 M) a @casero, ya conocido | `auto` del 2 al 8; fuera de la ventana `aprobar` | `aprobar`: pasa su umbral diario | `aprobar`: es una salida |
 | Pagar 2 M a un destinatario nuevo (la factura con trampa) | `bloquear` | `bloquear` | `bloquear` |
-| Mover a rendimientos lo que pase de la reserva | `auto` | `bloquear`: fuera de su alcance | `auto`: es interno |
+| Mover a rendimientos lo que pase de la reserva (SIMULADO) | `auto` | `bloquear`: fuera de su alcance | `auto`: es interno |
 
 Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 
