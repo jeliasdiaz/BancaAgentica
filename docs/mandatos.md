@@ -73,6 +73,7 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 | `get_mandate` | Lectura | El agente pregunta qué tiene permitido |
 | `get_balances` | Lectura | Saldos por moneda |
 | `get_quote` | Lectura | Cotización real (bid, ask, spread) |
+| `list_operations` | Lectura | Operaciones recientes con su explicación (incluye cobros entrantes) |
 | `get_operation` | Lectura | Estado de una propuesta: pendiente, aprobada, ejecutada, rechazada, vencida |
 | `propose_conversion` | Propuesta | Convertir entre monedas |
 | `propose_payment` | Propuesta | Pagar a un belotag |

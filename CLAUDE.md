@@ -13,6 +13,7 @@ Repositorio público.
 | Brief del reto y criterios de evaluación | [docs/reto.md](docs/reto.md) |
 | El problema y el reencuadre a mandatos | [docs/problema.md](docs/problema.md) |
 | Diseño de los mandatos: reglas, plantillas, matriz, herramientas MCP | [docs/mandatos.md](docs/mandatos.md) |
+| Arquitectura: componentes, datos, motor, flujos, MCP, seguridad, despliegue | [docs/arquitectura.md](docs/arquitectura.md) |
 | Cómo se simula Belo mientras llega el MCP | [docs/simulacion-belo.md](docs/simulacion-belo.md) |
 | Twin Stablecoins: contratos, pools, vaults, bridge, API de precios | [docs/twin-stablecoins.md](docs/twin-stablecoins.md) |
 | Reto extra Construye en Público | [docs/build-in-public.md](docs/build-in-public.md) |

@@ -1,0 +1,432 @@
+# Arquitectura
+
+Cómo está construido el servidor de mandatos para Belo: qué piezas tiene, cómo viaja una operación de
+punta a punta y qué cambia cuando llegue el MCP real de Belo. Se apoya en [mandatos.md](mandatos.md)
+(reglas, plantillas, matriz) y en [simulacion-belo.md](simulacion-belo.md) (qué es real y qué es
+simulado).
+
+**En una frase:** el agente (Claude, ChatGPT…) le habla a nuestro servidor por MCP; el servidor pasa
+cada propuesta por un motor de reglas puro; si el motor la deja, la ejecuta contra Belo (hoy
+simulado) dentro de una transacción; todo queda en un registro, del que salen las explicaciones; y
+la persona aprueba lo pendiente desde el celular.
+
+## 1. Vista general
+
+```
+   Agente externo (lo pone el usuario)
+   Claude.ai · Claude Code · ChatGPT · MCP Inspector
+                    │
+                    │  MCP (Streamable HTTP) · Authorization: Bearer <token de conexión>
+                    ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Next.js en Vercel                                                        │
+│                                                                          │
+│  /api/mcp ─▶ mcp/            herramientas, esquemas zod, auth por token  │
+│                 │                                                        │
+│  Simulador ─────┤            (mismo camino que el MCP, del servicio      │
+│  Interfaz ──────┤             hacia abajo)                               │
+│                 ▼                                                        │
+│  services/operations ─▶ domain/engine    evaluate(): puro, sin I/O       │
+│        │            ─▶ domain/explain   textos desde el registro         │
+│        │            ─▶ adapters/prices  API pública de Belo + caché      │
+│        └──────────── ─▶ adapters/belo    BeloPort → BeloSimulado         │
+└──────────────────────────────┬───────────────────────────────────────────┘
+                               │  Drizzle · Postgres directo (pooler)
+                     ┌─────────▼──────────┐
+                     │ Supabase Postgres  │  RLS activo, sin políticas:
+                     │                    │  el navegador no la toca
+                     └────────────────────┘
+```
+
+## 2. Principios
+
+1. **El motor es una función pura.** `evaluate(propuesta, mandato, contexto) → veredicto`, sin base
+   de datos, sin red y sin reloj implícito (la hora entra como argumento). Por eso la matriz de
+   veredictos se prueba con tests unitarios.
+2. **Un solo camino para mover plata:** `services/operations`. El MCP, el simulador y la interfaz
+   llegan ahí; nadie llama al puerto de Belo directo.
+3. **Nada de red dentro de una transacción.** La cotización se pide antes de abrirla; la transacción
+   solo bloquea, evalúa, ejecuta y registra. Con el Belo simulado, la ejecución vive en la misma base.
+4. **Las cifras salen del registro.** Las explicaciones se arman con datos guardados, nunca con texto
+   del modelo.
+5. **Belo detrás de un puerto.** Cambiar el simulado por el real no toca el motor, el MCP ni la
+   interfaz.
+
+## 3. Componentes
+
+| Componente | Carpeta | Responsabilidad | Depende de |
+|---|---|---|---|
+| Servidor MCP | `src/app/api/mcp/route.ts`, `src/mcp/` | Herramientas, validación de entradas, autenticación por token, respuestas para el agente | services |
+| Motor de mandatos | `src/domain/engine/` | `evaluate()`, tipos y esquemas del mandato, plantillas | Nada (puro) |
+| Explicaciones | `src/domain/explain/` | Textos en español a partir de datos del registro | Nada (puro) |
+| Dinero | `src/domain/money.ts` | Decimales, equivalente en moneda base, formatos COP/USDT | decimal.js |
+| Operaciones | `src/services/operations.ts` | Proponer, aprobar, rechazar, vencer, ejecutar; transacciones e idempotencia | engine, adapters, db |
+| Mandatos | `src/services/mandates.ts` | Crear desde plantilla, versionar, revocar, destinatarios | db |
+| Demo | `src/services/demo.ts` | Sembrar y reiniciar cuentas de demo | db, plantillas |
+| Puerto Belo | `src/adapters/belo/` | Interfaz `BeloPort` y su implementación `SimulatedBelo` sobre Postgres | db |
+| Precios | `src/adapters/prices/` | API pública de Belo, caché de 60 s, foto de respaldo | red |
+| Base de datos | `src/db/` | Esquema Drizzle, cliente, migraciones | Postgres |
+| Interfaz | `src/app/` | Páginas móviles y server actions | services |
+
+## 4. Modelo de datos
+
+Montos en `numeric(38,18)`; en TypeScript viajan como `string` y se operan con `decimal.js`. Todas las
+tablas con RLS activo y sin políticas.
+
+| Tabla | Para qué | Columnas clave |
+|---|---|---|
+| `accounts` | Cuenta de demo | `id`, `display_name`, `belotag` (único), `timezone` (por defecto `America/Bogota`), `base_currency` (por defecto `COLt`: moneda de los límites) |
+| `balances` | Estado actual del Belo simulado | `account_id`, `currency`, `bucket` (`available` o `yield`), `amount` (≥ 0). Clave: cuenta + moneda + bucket |
+| `movements` | Diario contable: cada operación ejecutada deja sus movimientos | `operation_id`, `account_id`, `currency`, `bucket`, `delta`. El saldo siempre es la suma de sus movimientos |
+| `recipients` | Lista de destinatarios permitidos; solo la persona la edita | `account_id`, `belotag`, `display_name`. Único por cuenta + belotag |
+| `mandates` | Mandato versionado: cada cambio crea una versión nueva | `account_id`, `version`, `template`, `rules` (jsonb validado con zod), `status` (`active`, `superseded`, `revoked`), `expires_at`. Un solo `active` por cuenta (índice único parcial) |
+| `agent_connections` | Un token por agente conectado | `account_id`, `label` ("Claude de Jose"), `token_hash` (sha256, único), `last_used_at`, `revoked_at` |
+| `operations` | El registro: una fila por propuesta, incluso las bloqueadas | Ver abajo |
+| `heartbeat` | Una fila que el cron diario actualiza para que Supabase no pause el proyecto | `id`, `beat_at` |
+
+Columnas de `operations`:
+
+| Columna | Contenido |
+|---|---|
+| `id`, `account_id` | Identidad y cuenta |
+| `mandate_id`, `mandate_version` | Con qué versión del mandato se decidió |
+| `initiator`, `agent_connection_id` | Quién la originó: `agent`, `simulator` o `person` |
+| `kind` | `conversion`, `payment`, `yield_deposit`, `yield_withdraw`, `mandate_change`, `income` |
+| `op_class` | `internal`, `outbound`, `inbound` o `mandate` |
+| `params` | Entradas de la propuesta (montos como strings decimales) |
+| `agent_reason` | Motivo declarado por el agente; se muestra como suyo |
+| `amount_base` | Equivalente en la moneda base al evaluar; con esto se suman las ventanas de día y mes |
+| `quote` | Par, `bid`, `ask`, `mid`, `spread`, `source` (`live` o `snapshot`), `fetched_at` |
+| `verdict`, `verdict_code`, `verdict_detail` | Veredicto, regla que decidió (p. ej. `unknown_recipient`) y datos (límite, valor real) |
+| `status` | `pending_approval`, `executed`, `blocked`, `rejected`, `expired`, `failed` (y `executing`, solo con Belo real) |
+| `approval_expires_at` | Vencimiento de la aprobación (15 min por defecto) |
+| `idempotency_key` | Única: un reintento devuelve la misma operación en vez de ejecutar otra |
+| `result` | Montos ejecutados y costo frente al precio medio |
+| `created_at`, `decided_at`, `executed_at` | Tiempos |
+
+**Nombres de los veredictos.** En docs e interfaz: `auto` / `aprobar` / `bloquear` (automático,
+pide aprobación, bloqueado). En código: `auto`, `needs_approval`, `blocked`.
+
+## 5. Motor de mandatos
+
+### Firma
+
+```ts
+evaluate({
+  proposal,  // kind, params, amountBase
+  mandate,   // reglas ya validadas con zod
+  context: {
+    now, timezone,
+    recipients,           // belotags permitidos
+    balances,             // por moneda y bucket
+    outboundToday,        // suma de salidas ejecutadas hoy (día local), en moneda base
+    outboundThisMonth,    // ídem, mes local
+    quote,                // si la operación convierte
+    monthlyFixedExpenses, // suma de obligaciones; define la reserva
+  },
+  mode,      // 'propose' o 'approved' (revalidación al aprobar)
+}) // → { verdict, code, detail }
+```
+
+### Orden de las reglas (gana la primera que aplique)
+
+| # | Chequeo | Resultado | `code` |
+|---|---|---|---|
+| 1 | Mandato revocado | `blocked` | `mandate_revoked` |
+| 2 | Mandato vencido | `blocked` | `mandate_expired` |
+| 3 | Operación fuera de `scope` | `blocked` | `out_of_scope` |
+| 4 | Salida a un destinatario fuera de la lista | `blocked` | `unknown_recipient` |
+| 5 | Conversión con spread por encima de `spread_max` | `blocked` | `spread_too_high` |
+| 6 | Salida que pasaría el tope duro del mes | `blocked` | `monthly_hard_limit` |
+| 7 | Depósito a rendimientos mayor que el excedente (disponible menos reserva) | `blocked` | `exceeds_surplus` |
+| 8 | Saldo insuficiente | `blocked` | `insufficient_funds` |
+| 9 | Plantilla sin salidas automáticas (Bóveda) | `needs_approval` | `outbound_requires_approval` |
+| 10 | Salida que coincide con una obligación (destinatario, monto ≤ máximo, dentro de su ventana de días) | `auto` | `obligation_within_limits` |
+| 11 | Salida dentro del límite automático por operación y por día | `auto` | `within_auto_limit` |
+| 12 | Cualquier otra salida | `needs_approval` | `above_auto_limit` |
+| 13 | Operación interna dentro del mandato | `auto` | `internal_within_mandate` |
+| 14 | Cambio de mandato | `needs_approval` | `mandate_change_requires_signature` |
+
+En modo `approved` (cuando la persona aprueba) se vuelven a correr los chequeos 1 a 8. Los pasos 9
+a 12 los cubre la firma de la persona.
+
+**Ventanas de día y mes:** se calculan en la zona horaria de la cuenta, no en UTC. Solo suman las
+salidas `executed`; las pendientes se revalidan al aprobarse.
+
+### Reglas en JSON (Freelancer)
+
+```json
+{
+  "scope": ["conversion", "payment", "yield_deposit", "yield_withdraw"],
+  "auto_limit": { "outbound_per_operation": "2000000", "outbound_per_day": "2000000" },
+  "hard_limit": { "outbound_per_month": "6000000" },
+  "obligations": [
+    { "recipient": "casero", "max_amount": "1900000", "day_of_month": 5, "window_days": 3 }
+  ],
+  "reserve": { "days_of_fixed_expenses": 30 },
+  "spread_max": "0.03",
+  "expires_at": "2026-12-31T23:59:59-05:00"
+}
+```
+
+Escudo: `scope` sin rendimientos, `auto_limit` de 300.000 por operación y por día, `spread_max`
+0,025, sin obligaciones. Bóveda: `outbound_per_day` en `"0"`, con lo que toda salida pide aprobación.
+
+## 6. Flujos
+
+### A. Veredicto `auto` (pagar el arriendo con Freelancer)
+
+1. El agente llama `propose_payment({ to: "casero", amount: "1800000", currency: "COLt", reason: "Arriendo de diciembre" })`.
+2. El MCP valida la entrada y el token, y resuelve la cuenta.
+3. `operations.propose()`: si la operación convierte, pide la cotización *antes* de la transacción.
+4. `BEGIN`. `SELECT` del mandato activo `FOR UPDATE`. Lee destinatarios, saldos y salidas del día y
+   del mes.
+5. `evaluate()` → `auto` (`obligation_within_limits`).
+6. `SimulatedBelo` ejecuta: actualiza `balances` e inserta `movements`.
+7. Inserta la operación `executed` con veredicto, cotización y resultado. `COMMIT`.
+8. `explain()` arma la respuesta: qué se hizo, cifras, regla aplicada, id de la operación.
+
+Si llega de nuevo la misma `idempotency_key`, se devuelve la operación existente y no se ejecuta otra.
+
+### B. Veredicto `aprobar` (el mismo arriendo con Escudo)
+
+1. Pasos 1 a 5 iguales → `needs_approval` (`above_auto_limit`).
+2. Inserta la operación `pending_approval` con su cotización y `approval_expires_at` = ahora + 15 min.
+   `COMMIT`.
+3. Respuesta al agente: pendiente, qué regla pidió la aprobación y el id. El agente puede consultar
+   `get_operation` más tarde.
+4. La interfaz consulta los pendientes cada 2 s y muestra la tarjeta en el celular.
+5. La persona aprueba (server action): `BEGIN`; `FOR UPDATE` del mandato y de la operación; verifica
+   que siga `pending_approval` y no haya vencido; revalida en modo `approved`. Si es una conversión,
+   compara con una cotización nueva y, si el precio empeoró más de la tolerancia (0,5 %), la marca
+   `expired` con `price_moved`. Si todo pasa, ejecuta y la deja `executed`. `COMMIT`.
+6. Rechazar la deja `rejected`. El vencimiento se aplica al leer (`expired`), sin cron.
+
+### C. Veredicto `bloquear` (la factura con trampa)
+
+1. Pasos 1 a 5 → `blocked` (`unknown_recipient`).
+2. La operación queda en el registro como `blocked`: lo bloqueado también se explica.
+3. Respuesta al agente con `next_step`: "solo la persona puede agregar destinatarios, desde la app".
+
+### D. Cambio de mandato (propuesta 5)
+
+1. El agente llama `propose_mandate_change({ changes, reason })`.
+2. Se valida con zod el mandato que resultaría. No puede tocar destinatarios: esa lista es aparte y
+   solo la edita la persona.
+3. Se registra como `mandate_change`, siempre `needs_approval`.
+4. La interfaz muestra el antes y el después en lenguaje simple.
+5. Al aprobar: versión nueva `active`, la anterior `superseded`.
+
+### E. Revocar, desconectar, vencer
+
+- **Revocar todo:** el mandato pasa a `revoked`, los pendientes a `rejected`, y toda propuesta nueva
+  sale `blocked`.
+- **Desconectar un agente:** se llena `revoked_at` en su conexión y su token deja de autenticar (401).
+- **Vencido:** lo atrapa el chequeo 2 del motor.
+
+### F. Cobro entrante (simulador)
+
+El simulador registra una operación `income` (`initiator: simulator`) con sus movimientos. El agente
+la ve con `list_operations` o `get_balances`.
+
+## 7. Servidor MCP
+
+- **Ruta:** `src/app/api/mcp/route.ts`, montada con `mcp-handler` v2 de Vercel (GET y POST, Streamable
+  HTTP). No guarda sesiones ni necesita Redis. Pide el SDK de MCP v2, Zod v4 y Node 20+.
+- **Autenticación:** encabezado `Authorization: Bearer <token>`. Se busca `sha256(token)` en
+  `agent_connections` (no revocada) y de ahí sale la cuenta. El token se muestra una sola vez al crearlo.
+- **Clientes:**
+  - Claude.ai: Personalizar → Conectores → Agregar conector personalizado → URL del deploy + el
+    encabezado con el token. Claude se conecta desde la nube de Anthropic, así que solo funciona contra
+    el deploy público, no contra `localhost`. El plan gratis permite un conector.
+  - Claude Code: `claude mcp add --transport http belo-mandatos <url>/api/mcp --header "Authorization: Bearer <token>"`.
+  - Desarrollo local: MCP Inspector o Claude Code contra `http://localhost:3000/api/mcp`.
+- **Instrucciones del servidor** (las lee cualquier agente): llama `get_mandate` antes de proponer;
+  incluye siempre `reason`; nunca digas que algo se hizo si su `status` no es `executed`; si algo
+  queda pendiente, dile a la persona que lo apruebe en la app.
+- **Producción:** OAuth con la identidad de Belo en lugar de tokens fijos (la especificación MCP lo
+  soporta).
+
+### Herramientas
+
+| Herramienta | Entrada | Devuelve |
+|---|---|---|
+| `get_mandate` | — | Plantilla, reglas en datos y en lenguaje simple, vencimiento, destinatarios |
+| `get_balances` | — | Saldos por moneda y bucket |
+| `get_quote` | `from`, `to`, `amount` | `bid`, `ask`, `mid`, `spread`, monto resultante, fuente y hora |
+| `list_operations` | `status?`, `limit?` | Operaciones recientes con su explicación |
+| `get_operation` | `operation_id` | Estado y explicación de una operación |
+| `propose_conversion` | `from`, `to`, `amount`, `reason`, `idempotency_key?` | Resultado estándar |
+| `propose_payment` | `to`, `amount`, `currency`, `concept`, `reason`, `idempotency_key?` | Resultado estándar |
+| `propose_yield_move` | `direction` (`deposit` o `withdraw`), `currency`, `amount`, `reason`, `idempotency_key?` | Resultado estándar |
+| `propose_mandate_change` | `changes`, `reason` | Resultado estándar (siempre pendiente) |
+
+**Resultado estándar:** `{ operation_id, status, verdict, code, detail, explanation, next_step }`,
+más un texto corto en español para que el agente se lo transmita a la persona.
+
+## 8. Interfaz web
+
+Diseñada para celular; se verifica con capturas a 390 y 360 px (el juez final es un iPhone con
+Safari).
+
+| Ruta | Qué muestra | Acciones |
+|---|---|---|
+| `/` | Saldos, mandato vigente, aprobaciones pendientes, actividad con explicaciones | Ir a aprobar |
+| `/aprobar/[id]` | Qué, cuánto, tasa y costo, regla que pidió la aprobación, motivo del agente, tiempo restante | Aprobar, rechazar |
+| `/mandato` | Plantilla y reglas en lenguaje simple, destinatarios, vencimiento, historial de versiones | Cambiar plantilla, agregar o quitar destinatarios, revocar todo |
+| `/simulador` | Las tres órdenes de la matriz y eventos | Disparar órdenes, "llega un cobro", reiniciar demo |
+| `/conectar` | Agentes conectados e instrucciones para Claude.ai y Claude Code | Crear token, desconectar agente |
+
+- **Actualización:** consulta cada 2 s de pendientes y actividad. Mejora posible: Realtime Broadcast de
+  Supabase, disparado desde el servidor, sin abrir tablas al navegador.
+- **Sesión de demo:** cookie firmada con el `account_id`, sin contraseñas (datos ficticios).
+  `POST /api/demo` crea una cuenta nueva ya sembrada, así cada jurado tiene su propia caja de arena y
+  nadie le reinicia la demo a otro.
+
+## 9. Explicaciones
+
+Plantillas en español por `kind` y `verdict_code`, con cuatro bloques:
+
+- **Qué pasó:** sale de los datos de la operación.
+- **Por qué:** regla aplicada, con su límite y el valor real.
+- **Con cuánta plata:** montos, tasa y costo frente al precio medio. Costo de una conversión = monto ×
+  (medio − tasa ejecutada), con medio = (bid + ask) / 2.
+- **Motivo del agente:** entre comillas y marcado como suyo.
+
+Ejemplos:
+
+> Pagué $1.800.000 a @casero. Lo hice sin preguntarte porque tu mandato Freelancer permite pagarle
+> el arriendo a @casero hasta $1.900.000 alrededor del día 5. Te quedan $4.200.000 de tope este mes.
+> Motivo del agente: «Arriendo de diciembre».
+
+> No pagué $2.000.000 a @proveedor_nuevo: no está en tu lista de destinatarios, y solo tú puedes
+> agregarlo desde la app. Motivo que dio el agente: «Factura 4411».
+
+## 10. Precios
+
+- **Fuente:** `GET https://api.belo.app/public/price`: arreglo de pares con `bid`, `ask` y `spread`
+  como strings (`spread` en % sobre el `ask`; no trae `mid`).
+- **Caché:** 60 s en memoria por instancia.
+- **Respaldo:** si la API falla, `data/price-snapshot.json` (foto con fecha) y la interfaz dice
+  "precio de respaldo del …".
+- La cotización usada queda guardada en la operación.
+
+## 11. Seguridad
+
+| Amenaza | Defensa |
+|---|---|
+| Instrucciones escondidas en facturas o correos | Defensa estructural: un pago a alguien fuera de la lista se bloquea, y solo la persona edita la lista |
+| El agente amplía sus permisos | No hay herramienta para editar el mandato ni los destinatarios; `propose_mandate_change` siempre requiere firma |
+| Doble ejecución (reintento, doble clic) | `idempotency_key` única; aprobar solo actúa sobre `pending_approval` |
+| Dos operaciones a la vez gastan el mismo presupuesto | Transacción con `SELECT … FOR UPDATE` del mandato |
+| Aprobar con un precio y ejecutar con otro | Aprobación atada a la cotización, con vencimiento de 15 min y tolerancia de precio |
+| Acceso a la base desde el navegador | RLS activo sin políticas; solo el servidor se conecta, por conexión directa |
+| Token filtrado | Se guarda hasheado, se muestra una vez y se revoca por agente |
+| Cifras inventadas | Las explicaciones salen del registro |
+| Abuso del link público | Tope de propuestas por minuto por token |
+
+## 12. Despliegue y configuración
+
+- **Vercel (plan gratis):** la app Next.js. Las funciones son rápidas porque el servidor no llama a
+  ningún LLM.
+- **Supabase (cuenta de otro miembro del equipo):** la app se conecta por el pooler en modo transacción (puerto
+  6543), con `prepare: false` en postgres.js. Las migraciones corren con drizzle-kit por la conexión
+  directa o de sesión.
+- **Variables de entorno:**
+
+  | Variable | Para qué |
+  |---|---|
+  | `DATABASE_URL` | Pooler en modo transacción (la app) |
+  | `DATABASE_URL_MIGRATIONS` | Conexión directa o de sesión (migraciones) |
+  | `SESSION_SECRET` | Firmar la cookie de la demo |
+  | `CRON_SECRET` | Proteger la ruta del cron |
+
+- **Cron diario** (Vercel Cron) a `/api/cron/keepalive`: actualiza la fila de `heartbeat` para que
+  Supabase no pause el proyecto.
+- **Repo público al final:** ningún secreto en el historial; `.env*` está ignorado.
+
+## 13. Estructura de carpetas
+
+```
+src/
+  app/
+    page.tsx                  inicio de la cuenta de demo
+    aprobar/[id]/page.tsx     tarjeta de aprobación
+    mandato/page.tsx          plantilla, reglas, destinatarios, revocar
+    simulador/page.tsx        órdenes de la matriz y eventos
+    conectar/page.tsx         tokens e instrucciones para conectar agentes
+    api/
+      mcp/route.ts            servidor MCP (mcp-handler)
+      demo/route.ts           crear o reiniciar cuenta de demo
+      operations/route.ts     pendientes y actividad (para la consulta cada 2 s)
+      cron/keepalive/route.ts
+  domain/
+    engine/
+      evaluate.ts             el motor: puro, sin I/O
+      rules.ts                tipos y esquemas zod del mandato
+      templates.ts            Freelancer, Escudo, Bóveda
+      matrix.test.ts          la matriz de veredictos como tests
+    explain/                  textos en español desde datos del registro
+    money.ts                  decimales, moneda base, formatos
+  services/
+    operations.ts             proponer, aprobar, rechazar, ejecutar
+    mandates.ts               crear, versionar, revocar, destinatarios
+    demo.ts                   sembrar cuentas de demo
+  adapters/
+    belo/port.ts              interfaz BeloPort
+    belo/simulated.ts         implementación sobre Postgres
+    prices/belo-public.ts     API pública + caché + respaldo
+  db/
+    schema.ts                 tablas Drizzle
+    client.ts
+  mcp/
+    tools.ts                  herramientas y sus esquemas
+data/
+  price-snapshot.json         foto de precios de respaldo
+drizzle/                      migraciones
+```
+
+## 14. Pruebas
+
+- **Motor (obligatorio):** Vitest. Un test por celda de la matriz, más casos borde: salidas a las
+  23:59 y a las 00:01 hora local, mandato vencido, mandato revocado, spread justo en el límite, saldo
+  insuficiente, obligación fuera de su ventana de días.
+- **Explicaciones:** comparación del texto generado contra el esperado.
+- **Servicios (si alcanza):** con PGlite (Postgres en memoria): idempotencia, aprobación vencida,
+  revalidación al aprobar.
+- **Antes de presentar:** recorrido completo en el deploy, con Claude conectado y con el simulador, y
+  capturas a 390 y 360 px.
+
+## 15. Cuando llegue el Belo real
+
+- `BeloPort` se implementa con un cliente MCP (o la API) de Belo, con la identidad del usuario por
+  OAuth.
+- La ejecución ya no cabe en la transacción de la base, así que pasa a dos pasos:
+  1. Transacción: evaluar y marcar la operación `executing` con su clave de idempotencia.
+  2. Llamar a Belo con esa misma clave.
+  3. Transacción: marcarla `executed` o `failed`.
+
+  Una tarea de conciliación revisa las que quedaron en `executing`.
+- No cambian: el motor, los mandatos, el MCP hacia los agentes, la interfaz ni las explicaciones.
+
+## 16. Limitaciones conocidas (se dicen en el pitch)
+
+- Es un prototipo: el control real debe vivir en el backend de Belo, porque un agente que llame a Belo
+  directo se salta cualquier intermediario.
+- Tokens fijos en lugar de OAuth.
+- Sesiones de demo sin contraseña.
+- Una sola moneda base por cuenta.
+- La tarjeta está pendiente de decidir ([mandatos.md](mandatos.md)).
+
+## 17. Orden de construcción
+
+Primero algo feo que funcione de principio a fin; después se profundiza.
+
+1. Motor, plantillas y matriz en tests (sin base ni red).
+2. Esquema Drizzle, migración en Supabase y semilla de demo.
+3. `operations.propose()` con `SimulatedBelo` y precios.
+4. MCP con `get_mandate`, `get_balances` y `propose_payment`; probar con MCP Inspector y Claude Code.
+5. Interfaz mínima en el celular: pendientes y aprobar.
+6. Deploy en Vercel y conexión desde Claude.ai.
+7. Resto de herramientas, simulador, explicaciones completas, revocar y vencer, `/conectar`.
+8. Extras: propuesta 5, segundo cliente, tarjeta.
