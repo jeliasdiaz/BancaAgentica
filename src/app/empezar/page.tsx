@@ -22,7 +22,7 @@ const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[];
 
 export default function StartPage() {
   return (
-    <PageShell title="¿Qué mandato te sirve?" lead="Cuatro preguntas y te proponemos una plantilla. No cambia nada hasta que tú lo elijas.">
+    <PageShell title="¿Qué mandato te sirve?" lead="Cuatro preguntas y te proponemos un nivel para tu agente. No cambia nada hasta que tú lo elijas.">
       <Suspense fallback={<QuizSkeleton />}>
         <QuizContent />
       </Suspense>
@@ -44,7 +44,7 @@ async function QuizContent() {
       currentTemplate={mandate.status === "revoked" ? null : mandate.template}
       templateNames={templateNames}
       rulesByTemplate={rulesByTemplate}
-      readOnlyNotice={<OwnDemoNotice why="Para usar esta plantilla, crea tu propia cuenta de demo y vuelve a hacer el test ahí." />}
+      readOnlyNotice={<OwnDemoNotice why="Para usar este nivel, crea tu propia cuenta de demo y vuelve a hacer el test ahí." />}
     />
   );
 }

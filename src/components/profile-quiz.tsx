@@ -11,7 +11,7 @@ import { QUIZ, scoreQuiz } from "@/domain/personas/personas";
 import type { RuleLine } from "@/lib/mandate-rules";
 
 // /empezar: four questions, one per screen, and a pixel character that changes with each answer.
-// The result proposes a template; nothing changes until the person clicks "Usar esta plantilla".
+// The result proposes a template; nothing changes until the person clicks "Usar este nivel".
 
 type Answers = Record<string, string>;
 
@@ -60,19 +60,19 @@ export function ProfileQuiz({
             changeKey={leader.id}
             className="size-40"
           />
-          <p className="mt-4 text-sm text-ink-2">Tu perfil</p>
-          <h2 id="result-title" ref={headingRef} tabIndex={-1} className="mt-0.5 text-[26px] leading-tight font-semibold tracking-tight">
-            {leader.name}
+          <h2 id="result-title" ref={headingRef} tabIndex={-1} className="mt-4 text-[26px] leading-tight font-semibold tracking-tight">
+            Eres {leader.name}
           </h2>
           <p className="mt-1 max-w-prose text-[15px] leading-6 text-ink-2">{leader.tagline}</p>
         </div>
 
         <div className="mt-6 rounded-2xl border border-accent/40 bg-accent-tint px-4 py-4">
-          <p className="text-[17px] font-semibold text-ink">Te proponemos la plantilla {templateNames[template]}</p>
+          <p className="text-[17px] font-semibold text-ink">Te proponemos el nivel «{templateNames[template]}»</p>
+          <p className="mt-0.5 text-sm text-ink-2">Tu perfil es quién eres; el nivel es cuánto le dejas hacer a tu agente.</p>
           <p className="mt-1 text-[15px] leading-6 text-ink">{leader.why}</p>
         </div>
 
-        <h3 className="mt-8 mb-2 text-[15px] font-semibold text-ink">Lo que haría {templateNames[template]} con tu plata</h3>
+        <h3 className="mt-8 mb-2 text-[15px] font-semibold text-ink">Lo que haría este nivel con tu plata</h3>
         <dl className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {rulesByTemplate[template].map((line) => (
             <div key={line.label} className="px-4 py-3">
@@ -93,7 +93,7 @@ export function ProfileQuiz({
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p className="mt-2 text-sm leading-6 text-ink-2">Hoy tu mandato usa las reglas de {templateNames[template]}, sin estos ajustes.</p>
+            <p className="mt-2 text-sm leading-6 text-ink-2">Hoy tu mandato usa las reglas del nivel «{templateNames[template]}», sin estos ajustes.</p>
           </>
         ) : null}
 
@@ -102,7 +102,7 @@ export function ProfileQuiz({
             readOnlyNotice
           ) : isCurrent ? (
             <p className="rounded-xl border border-line bg-surface px-4 py-3 text-[15px] text-ink">
-              Ya usas {templateNames[template]}.{" "}
+              Ya usas el nivel «{templateNames[template]}».{" "}
               <Link href="/mandato" className="text-accent">
                 Ver tu mandato
               </Link>
@@ -111,7 +111,7 @@ export function ProfileQuiz({
             <ActionForm
               action={chooseTemplate}
               fields={{ template }}
-              label="Usar esta plantilla"
+              label="Usar este nivel"
               pendingLabel="Cambiando tu mandato…"
               variant="primary"
               buttonExtra="w-full h-12"
