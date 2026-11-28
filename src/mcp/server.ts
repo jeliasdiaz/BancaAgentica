@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
-import { DEMO_ACCOUNT_ID } from "@/services/fake";
+import { DEMO_ACCOUNT_ID } from "@/services/common";
 import type { Services } from "@/services/contracts";
 import { createRateLimiter, proposalsPerMinuteFromEnv, type RateLimiter } from "./rate-limit";
 import { registerTools, type Caller } from "./tools";
@@ -32,12 +32,13 @@ function defaultLimiter(): RateLimiter {
 const MIN_DEMO_TOKEN_LENGTH = 24;
 
 /**
- * MCP_DEMO_TOKEN: a fixed token for the demo account, to connect an agent before /conectar
- * exists (issue #27). Only in fake mode, where the account holds fictitious data.
+ * MCP_DEMO_TOKEN: a fixed token for the shared demo account, the one the live demo's Claude.ai
+ * connector uses. It works in fake and db mode alike: every account holds fictitious data, and the
+ * token only reaches the shared demo account, never a visitor's sandbox.
  */
 function isDemoToken(token: string): boolean {
   const demo = process.env.MCP_DEMO_TOKEN;
-  if (!demo || demo.length < MIN_DEMO_TOKEN_LENGTH || (process.env.SERVICES ?? "fake") !== "fake") return false;
+  if (!demo || demo.length < MIN_DEMO_TOKEN_LENGTH) return false;
   const a = Buffer.from(token);
   const b = Buffer.from(demo);
   return a.length === b.length && timingSafeEqual(a, b);

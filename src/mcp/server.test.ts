@@ -283,4 +283,21 @@ describe("mandates MCP server", () => {
     const mandate = payload(await client.callTool({ name: "get_mandate", arguments: {} }));
     expect(mandate.data.template).toBe("freelancer");
   });
+
+  it("accepts MCP_DEMO_TOKEN with SERVICES=db too, and rejects a short one", async () => {
+    const previous = process.env.SERVICES;
+    try {
+      process.env.SERVICES = "db";
+      process.env.MCP_DEMO_TOKEN = "demo-token-for-tests-0123456789";
+      const client = await connect(process.env.MCP_DEMO_TOKEN);
+      const mandate = payload(await client.callTool({ name: "get_mandate", arguments: {} }));
+      expect(mandate.data.template).toBe("freelancer");
+
+      process.env.MCP_DEMO_TOKEN = "too-short";
+      await expect(connect("too-short")).rejects.toThrow();
+    } finally {
+      if (previous === undefined) delete process.env.SERVICES;
+      else process.env.SERVICES = previous;
+    }
+  });
 });
