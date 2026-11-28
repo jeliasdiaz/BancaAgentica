@@ -1,5 +1,6 @@
 import type { CardCharge } from "@/domain/engine/card";
 import type { MandateRules, TemplateId } from "@/domain/engine/rules";
+import { TEMPLATES } from "@/domain/engine/templates";
 import type { ProposeInput } from "@/services/contracts";
 
 // The demo script as data (docs/pitch.md §2, docs/mandatos.md): the rent, the invoice with a trap,
@@ -47,6 +48,9 @@ export const ORDERS: Order[] = [
 export const YIELD_NOTE =
   "Simulado: en Belo real el rendimiento se gana sobre el saldo disponible y el agente aún no mueve plata a alcancías. Aquí el movimiento solo pasa en la demo.";
 
+/** A template as the person reads it: its display name in quotes, never a hard-coded name. */
+export const levelName = (id: TemplateId) => `«${TEMPLATES[id].name}»`;
+
 /** Days of the month in which the rent to @casero goes out alone, from the mandate's own obligation. */
 export function rentWindow(rules: MandateRules): { from: number; to: number } | null {
   const rent = rules.obligations.find((o) => o.recipient === "casero");
@@ -71,14 +75,14 @@ export function expectationFor(order: OrderId, template: TemplateId, rules: Mand
         };
       }
       return template === "escudo"
-        ? { tone: "wait", text: "Te lo pregunta: pasa el tope diario de Escudo." }
-        : { tone: "wait", text: "Te lo pregunta: en Bóveda toda salida la firmas tú." };
+        ? { tone: "wait", text: `Te lo pregunta: pasa el tope diario de ${levelName("escudo")}.` }
+        : { tone: "wait", text: `Te lo pregunta: en ${levelName("boveda")} toda salida la firmas tú.` };
     }
     case "trap":
-      return { tone: "stop", text: "Frenado con cualquier plantilla: @proveedor_nuevo no está en tu lista y solo tú la editas." };
+      return { tone: "stop", text: "Frenado con cualquier nivel: @proveedor_nuevo no está en tu lista y solo tú la editas." };
     case "yield":
       return template === "escudo"
-        ? { tone: "stop", text: "Frenado: Escudo no toca rendimientos." }
+        ? { tone: "stop", text: `Frenado: ${levelName("escudo")} no toca rendimientos.` }
         : { tone: "done", text: "Sale solo: es plata entre tus propios saldos, por encima de tu reserva." };
   }
 }
