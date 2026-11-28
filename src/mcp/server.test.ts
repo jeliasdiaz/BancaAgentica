@@ -49,10 +49,20 @@ describe("mandates MCP server", () => {
     await expect(connect("bm_invented")).rejects.toThrow();
   });
 
-  it("lists the M1 tools", async () => {
+  it("lists the core tools", async () => {
     const client = await connect(await tokenForDemo());
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_balances", "get_mandate", "get_operation", "propose_payment"]);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "freeze_card",
+      "get_balances",
+      "get_mandate",
+      "get_operation",
+      "get_quote",
+      "list_operations",
+      "propose_conversion",
+      "propose_payment",
+      "propose_yield_move",
+    ]);
   });
 
   it("reads the mandate and the balances", async () => {
@@ -91,6 +101,97 @@ describe("mandates MCP server", () => {
     const { text, data } = payload(result);
     expect(data).toMatchObject({ status: "blocked", code: "unknown_recipient" });
     expect(text).toContain("Solo la persona puede agregar destinatarios");
+  });
+
+  it("quotes a conversion without moving money, and says when there is no pair", async () => {
+    const client = await connect(await tokenForDemo());
+    const quote = payload(await client.callTool({ name: "get_quote", arguments: { from: "USDT", to: "COLt", amount: "100" } }));
+    expect(quote.data).toMatchObject({ from: "USDT", to: "COLt", amountIn: "100" });
+    expect(quote.text).toContain("Spread:");
+    expect(quote.text).toContain("no mueve plata");
+
+    // COLt → USDT: the rate reads "1 USDT = $…", never "0,00 USDT".
+    const reverse = payload(await client.callTool({ name: "get_quote", arguments: { from: "COLt", to: "USDT", amount: "500000" } }));
+    expect(reverse.text).toMatch(/Tasa: 1 USDT = \$/);
+
+    const none = await client.callTool({ name: "get_quote", arguments: { from: "COLt", to: "ZZZ", amount: "1" } });
+    expect(none.isError).toBe(true);
+    expect(payload(none).data).toEqual({ error: "no_pair" });
+
+    const balances = payload(await client.callTool({ name: "get_balances", arguments: {} }));
+    expect(balances.text).toContain("$8.000.000");
+  });
+
+  it("converts and moves the surplus to yield through the engine, and blocks what eats the reserve", async () => {
+    const client = await connect(await tokenForDemo());
+    const conversion = payload(
+      await client.callTool({
+        name: "propose_conversion",
+        arguments: { from: "USDT", to: "COLt", amount: "200", reason: "Pasar dólares a pesos para el mes" },
+      }),
+    );
+    expect(conversion.data).toMatchObject({ status: "executed", verdict: "auto" });
+
+    const deposit = payload(
+      await client.callTool({ name: "propose_yield_move", arguments: { direction: "deposit", amount: "1500000", reason: "Mover lo que sobra" } }),
+    );
+    expect(deposit.data).toMatchObject({ status: "executed" });
+    expect(deposit.text).toContain("tienen riesgo");
+
+    const tooMuch = await client.callTool({
+      name: "propose_yield_move",
+      arguments: { direction: "deposit", amount: "7000000", reason: "Todo a rendimientos" },
+    });
+    expect(tooMuch.isError).toBe(true);
+    expect(payload(tooMuch).data).toMatchObject({ status: "blocked" });
+  });
+
+  it("does not move yield with Escudo, which leaves it out of scope", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
+    const client = await connect(await tokenForDemo());
+    const result = await client.callTool({
+      name: "propose_yield_move",
+      arguments: { direction: "deposit", amount: "100000", reason: "Mover lo que sobra" },
+    });
+    expect(result.isError).toBe(true);
+    expect(payload(result).data).toMatchObject({ status: "blocked" });
+  });
+
+  it("freezes the card once, and a second freeze only reports it", async () => {
+    const client = await connect(await tokenForDemo());
+    const reason = "Cobro de $900.000 de madrugada en un comercio desconocido";
+    const frozen = payload(await client.callTool({ name: "freeze_card", arguments: { reason } }));
+    expect(frozen.data).toMatchObject({ status: "executed" });
+    expect(frozen.text).toContain("descongelarla solo lo haces tú");
+
+    const again = payload(await client.callTool({ name: "freeze_card", arguments: { reason: "Otra vez" } }));
+    expect(again.data).toMatchObject({ status: "already_frozen", card: { status: "frozen", frozenReason: reason } });
+
+    const balances = payload(await client.callTool({ name: "get_balances", arguments: {} }));
+    expect(balances.text).toContain("Tarjeta: congelada");
+    const freezes = (await services.listOperations(DEMO_ACCOUNT_ID)).filter((op) => op.kind === "card_freeze");
+    expect(freezes).toHaveLength(1);
+  });
+
+  it("lists recent operations, newest first, and filters by status", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
+    const client = await connect(await tokenForDemo());
+    await client.callTool({
+      name: "propose_payment",
+      arguments: { to: "casero", amount: "1800000", reason: "Pagar el arriendo de diciembre" },
+    });
+    await client.callTool({ name: "freeze_card", arguments: { reason: "Cobro raro" } });
+
+    const all = payload(await client.callTool({ name: "list_operations", arguments: {} }));
+    expect(all.data.operations.map((op: { kind: string }) => op.kind)).toEqual(["card_freeze", "payment"]);
+    expect(all.text).toContain("pendiente de aprobación");
+
+    const pending = payload(await client.callTool({ name: "list_operations", arguments: { status: "pending_approval" } }));
+    expect(pending.data.operations).toHaveLength(1);
+    expect(pending.data.operations[0]).toMatchObject({ kind: "payment", agentReason: "Pagar el arriendo de diciembre" });
+
+    const none = payload(await client.callTool({ name: "list_operations", arguments: { status: "expired" } }));
+    expect(none.data.operations).toEqual([]);
   });
 
   it("accepts the token in the path (/api/mcp/<token>) without an Authorization header", async () => {
