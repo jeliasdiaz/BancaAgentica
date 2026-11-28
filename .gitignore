@@ -1,9 +1,38 @@
+# Secretos: nunca al repo
 .env
 .env.*
 !.env.example
+*.pem
+
+# Dependencias
 node_modules/
+/.pnp
+.pnp.*
+
+# Next.js y builds
+/.next/
+/out/
+/build
+dist/
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Pruebas
+/coverage
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Python (herramientas sueltas)
 __pycache__/
 .venv/
-dist/
+
+# Sistema y editor
 .DS_Store
 .claude/settings.local.json
