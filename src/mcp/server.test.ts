@@ -2,7 +2,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Services } from "@/services/contracts";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "@/services/fake";
-import { createMandateMcpHandler } from "./server";
+import { createMandateMcpHandler, withPathToken } from "./server";
 
 // End to end: the official MCP client talks to the real handler, in memory (no network).
 const URL_MCP = "http://localhost/api/mcp";
@@ -91,6 +91,22 @@ describe("mandates MCP server", () => {
     const { text, data } = payload(result);
     expect(data).toMatchObject({ status: "blocked", code: "unknown_recipient" });
     expect(text).toContain("Solo la persona puede agregar destinatarios");
+  });
+
+  it("accepts the token in the path (/api/mcp/<token>) without an Authorization header", async () => {
+    const token = await tokenForDemo();
+    const pathHandler = withPathToken(handler);
+    const client = new Client({ name: "claude-ai-like", version: "1.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${URL_MCP}/${token}`), {
+        fetch: (url, init) => Promise.resolve(pathHandler(new Request(url, init), token)),
+      }),
+    );
+    const mandate = payload(await client.callTool({ name: "get_mandate", arguments: {} }));
+    expect(mandate.data.template).toBe("freelancer");
+
+    const bad = withPathToken(handler)(new Request(`${URL_MCP}/bm_invented`, { method: "POST", body: "{}" }), "bm_invented");
+    expect((await bad).status).toBe(401);
   });
 
   it("accepts MCP_DEMO_TOKEN for the demo account", async () => {

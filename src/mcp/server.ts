@@ -52,6 +52,21 @@ function callerOf(extra: Record<string, unknown> | undefined): Caller {
   return { accountId, connectionId: typeof connectionId === "string" ? connectionId : null };
 }
 
+type WebHandler = (req: Request) => Response | Promise<Response>;
+
+/**
+ * Claude.ai custom connectors cannot send our Authorization header (custom header names need
+ * Anthropic's approval and Authorization is reserved for OAuth). So the token can also travel in
+ * the path, /api/mcp/<token>: it becomes the bearer token and the same verification runs.
+ */
+export function withPathToken(handler: WebHandler) {
+  return (req: Request, token: string) => {
+    const headers = new Headers(req.headers);
+    headers.set("authorization", `Bearer ${token}`);
+    return handler(new Request(req, { headers }));
+  };
+}
+
 export function createMandateMcpHandler(services: Services) {
   const handler = createMcpHandler((server) => registerTools(server, services, callerOf), {
     serverInfo: { name: "belo-mandatos", version: "0.1.0" },
