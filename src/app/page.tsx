@@ -143,6 +143,9 @@ async function HomeContent() {
         <p className="mt-2 text-sm text-ink-2">
           Destinatarios permitidos: {mandate.recipients.map((r) => r.displayName).join(", ") || "ninguno"}.
         </p>
+        <Link href="/empezar" className="mt-3 inline-flex h-11 items-center text-[15px] font-medium text-accent">
+          ¿No sabes si es la tuya? Haz el test de perfil
+        </Link>
       </section>
 
       <section className="mt-10">

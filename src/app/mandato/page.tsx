@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { addRecipient, chooseTemplate, removeRecipient, revokeMandate } from "@/app/mandato/actions";
 import { ActionForm } from "@/components/action-form";
@@ -131,7 +132,15 @@ async function MandateContent() {
       </section>
 
       <section className="mt-10">
-        <SectionTitle>Cambiar de plantilla</SectionTitle>
+        <SectionTitle
+          aside={
+            <Link href="/empezar" className="inline-flex min-h-11 items-center font-medium text-accent">
+              Hacer el test de perfil
+            </Link>
+          }
+        >
+          Elegir plantilla
+        </SectionTitle>
         <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
           Cambiarla crea una versión nueva del mandato. Tus destinatarios se mantienen.
         </p>
