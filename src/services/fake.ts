@@ -1,10 +1,9 @@
 // In-memory implementation of the contract (src/services/contracts.ts).
-// It runs the real engine (evaluate, evaluateCardCharge) and the real quote math over the price
-// snapshot in data/, so the interface and the MCP see the same decisions the database version
-// will make. State lives in memory and resets when the process restarts: fine for local work and
+// It runs the real engine (evaluate, evaluateCardCharge) and the real quote math over Belo's prices
+// (live in the app through src/adapters/prices, the snapshot in data/ in tests), so the interface
+// and the MCP see the same decisions the database version will make. State lives in memory and resets when the process restarts: fine for local work and
 // tests, not for the deploy (database implementation: issue #9).
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import snapshot from "../../data/price-snapshot.json";
 import { evaluateCardCharge, type CardCharge } from "@/domain/engine/card";
 import { evaluate, normalizeBelotag } from "@/domain/engine/evaluate";
 import {
@@ -22,7 +21,8 @@ import {
 import { rulesFromTemplate } from "@/domain/engine/templates";
 import { explain } from "@/domain/explain";
 import { Decimal, dec, isPositiveAmount, toAmount, type Amount } from "@/domain/money";
-import { buildQuote, parsePriceList, toBase, type Quote } from "@/domain/quote";
+import { beloPrices, snapshotPrices, type PriceSnapshot } from "@/adapters/prices/belo-public";
+import { buildQuote, toBase, type PriceBook, type Quote } from "@/domain/quote";
 import { localDayRange, localMonthRange } from "@/domain/time";
 import {
   ServiceError,
@@ -47,8 +47,9 @@ export const DEMO_ACCOUNT_ID = "demo";
 const APPROVAL_TTL_MS = 15 * 60_000;
 const RECENT_ACTIVITY = 20;
 
-const PRICE_BOOK = parsePriceList(snapshot.pairs);
-const PRICE_META = { source: "snapshot" as const, fetchedAt: snapshot.fetched_at };
+/** Where prices come from: Belo's public API in the app, the fixed snapshot in tests. */
+export type PriceSource = { getPrices(): Promise<PriceSnapshot> };
+const SNAPSHOT_SOURCE: PriceSource = { getPrices: async () => snapshotPrices() };
 
 type StoredOperation = Omit<OperationRecord, "explanation">;
 type MandateState = Omit<Mandate, "status"> & { status: Mandate["status"] };
@@ -68,10 +69,13 @@ type AccountState = {
 export type FakeOptions = {
   /** Injectable clock, for tests. */
   now?: () => Date;
+  /** Prices. Default: the snapshot, so tests never touch the network. */
+  prices?: PriceSource;
 };
 
 export function createFakeServices(options: FakeOptions = {}): Services {
   const clock = options.now ?? (() => new Date());
+  const priceSource = options.prices ?? SNAPSHOT_SOURCE;
   const accounts = new Map<string, AccountState>();
   const tokens = new Map<string, { accountId: string; connectionId: string }>();
 
@@ -130,7 +134,12 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     };
   }
 
-  function toEngineProposal(state: AccountState, input: ProposalInput): { proposal: Proposal; quote?: Quote } {
+  function toEngineProposal(
+    state: AccountState,
+    input: ProposalInput,
+    prices: PriceSnapshot,
+  ): { proposal: Proposal; quote?: Quote } {
+    const book = prices.book;
     const base = state.account.baseCurrency;
     switch (input.kind) {
       case "payment":
@@ -138,18 +147,18 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           proposal: {
             kind: "payment",
             params: { to: input.to, amount: input.amount, currency: input.currency },
-            amountBase: amountInBase(input.amount, input.currency, base),
+            amountBase: amountInBase(book, input.amount, input.currency, base),
           },
         };
       case "conversion": {
         const quote = isPositiveAmount(input.amount)
-          ? (buildQuote(PRICE_BOOK, input.from, input.to, input.amount, PRICE_META) ?? undefined)
+          ? (buildQuote(book, input.from, input.to, input.amount, prices) ?? undefined)
           : undefined;
         return {
           proposal: {
             kind: "conversion",
             params: { from: input.from, to: input.to, amount: input.amount },
-            amountBase: amountInBase(input.amount, input.from, base),
+            amountBase: amountInBase(book, input.amount, input.from, base),
           },
           quote,
         };
@@ -160,7 +169,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           proposal: {
             kind: input.kind,
             params: { currency: input.currency, amount: input.amount },
-            amountBase: amountInBase(input.amount, input.currency, base),
+            amountBase: amountInBase(book, input.amount, input.currency, base),
           },
         };
       case "mandate_change": {
@@ -326,10 +335,13 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       if (!isPositiveAmount(amount)) {
         throw new ServiceError("invalid_input", "El monto debe ser un decimal mayor que cero.");
       }
-      return buildQuote(PRICE_BOOK, from, to, amount, PRICE_META);
+      const prices = await priceSource.getPrices();
+      return buildQuote(prices.book, from, to, amount, prices);
     },
 
     async proposeOperation(accountId, input: ProposeInput) {
+      // Prices first: after this await nothing yields, so no other call can touch the state midway.
+      const prices = await priceSource.getPrices();
       const state = stateOf(accountId);
       const at = clock();
       expireDue(state, at);
@@ -341,7 +353,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
         if (existing) return resultOf(state, existing);
       }
 
-      const { proposal, quote } = toEngineProposal(state, input.proposal);
+      const { proposal, quote } = toEngineProposal(state, input.proposal, prices);
       const evaluation = evaluate({
         proposal,
         mandate: currentMandate(state),
@@ -374,15 +386,17 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     },
 
     async approveOperation(accountId, operationId) {
+      const prices = await priceSource.getPrices();
       const state = stateOf(accountId);
       const at = clock();
       expireDue(state, at);
       const op = operationOf(state, operationId);
       if (op.status !== "pending_approval") return resultOf(state, op);
 
-      // The price snapshot does not move, so the price tolerance check lives in the database version (#11).
+      // Prices may have moved since the proposal: the hard rules (spread_max included) run again with a
+      // fresh quote. The tolerance against the approved price lives in the database version (#11).
       const input = { kind: op.kind, ...op.params } as ProposalInput;
-      const { proposal, quote } = toEngineProposal(state, input);
+      const { proposal, quote } = toEngineProposal(state, input, prices);
       const evaluation = evaluate({
         proposal,
         mandate: currentMandate(state),
@@ -506,6 +520,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     },
 
     async recordIncome(accountId, { currency, amount, from }) {
+      const { book } = await priceSource.getPrices();
       const state = stateOf(accountId);
       const at = clock();
       if (!isPositiveAmount(amount)) {
@@ -518,7 +533,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           kind: "income",
           initiator: "simulator",
           params: { from, currency, amount },
-          amountBase: toBase(PRICE_BOOK, amount, currency, state.account.baseCurrency),
+          amountBase: toBase(book, amount, currency, state.account.baseCurrency),
           status: "executed",
           decidedAt: iso(at),
           executedAt: iso(at),
@@ -530,6 +545,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     },
 
     async cardCharge(accountId, charge: CardCharge) {
+      const { book } = await priceSource.getPrices();
       const state = stateOf(accountId);
       const at = clock();
       const evaluation = evaluateCardCharge({
@@ -547,7 +563,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           initiator,
           params: { ...charge },
           amountBase: isPositiveAmount(charge.amount)
-            ? toBase(PRICE_BOOK, charge.amount, charge.currency, state.account.baseCurrency)
+            ? toBase(book, charge.amount, charge.currency, state.account.baseCurrency)
             : null,
           status: approved ? "executed" : "blocked",
           decidedAt: iso(at),
@@ -621,7 +637,8 @@ export function createFakeServices(options: FakeOptions = {}): Services {
 const globalForFake = globalThis as unknown as { bancaFakeServices?: Services };
 
 export function getFakeServices(): Services {
-  globalForFake.bancaFakeServices ??= createFakeServices();
+  // The app quotes with Belo's live prices (60 s cache, snapshot when the API fails: #10, #63).
+  globalForFake.bancaFakeServices ??= createFakeServices({ prices: beloPrices });
   return globalForFake.bancaFakeServices;
 }
 
@@ -681,9 +698,9 @@ function sumBase(ops: StoredOperation[]): Amount {
 }
 
 /** Base-currency equivalent at the mid price. An invalid amount yields "0" so the engine rejects it. */
-function amountInBase(amount: string, currency: string, base: string): Amount {
+function amountInBase(book: PriceBook, amount: string, currency: string, base: string): Amount {
   if (!isPositiveAmount(amount)) return "0";
-  const value = toBase(PRICE_BOOK, amount, currency, base);
+  const value = toBase(book, amount, currency, base);
   if (value === null) {
     throw new ServiceError("invalid_input", `No hay precio para llevar ${currency} a ${base}.`);
   }
