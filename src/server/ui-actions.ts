@@ -6,17 +6,15 @@ import { ServiceError, type OperationResult } from "@/services";
 
 // Helpers for the server actions of /mandato and /simulador.
 
-export const SHARED_ACCOUNT_ERROR =
-  "La cuenta compartida es de todos y de la demo en vivo: crea tu propia cuenta de demo para cambiarla.";
+export const READ_ONLY_ERROR = "En la cuenta compartida solo decide su dueño. Crea tu propia cuenta de demo para probar.";
 
 /**
- * Runs `fn` with the account of this browser, but only if it is the visitor's own demo account.
- * TODO Eliud: decide with the team whether the shared account may be changed from the interface
- * (today only the operator resets it, see src/server/demo-api.ts).
+ * Runs `fn` with the account of this browser, only if this browser may decide on it: its own demo
+ * account, or the shared one with the owner cookie (same rule as src/app/actions.ts, PR #75).
  */
 export async function withOwnAccount(fn: (accountId: string) => Promise<ActionState>): Promise<ActionState> {
-  const { accountId, shared } = await currentAccount();
-  if (shared) return { error: SHARED_ACCOUNT_ERROR, done: null, results: [] };
+  const { accountId, canDecide } = await currentAccount();
+  if (!canDecide) return { error: READ_ONLY_ERROR, done: null, results: [] };
   try {
     return await fn(accountId);
   } catch (error) {

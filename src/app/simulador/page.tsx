@@ -32,14 +32,15 @@ export default function SimulatorPage() {
 }
 
 async function SimulatorContent() {
-  const { accountId, shared } = await currentAccount();
+  const { accountId, canDecide } = await currentAccount();
+  const readOnly = !canDecide;
   const { account, card, mandate, pendingApprovals } = await getServices().getAccountOverview(accountId);
   const day = Number(new Intl.DateTimeFormat("en-US", { timeZone: account.timezone, day: "numeric" }).format(new Date()));
   const revoked = mandate.status === "revoked";
 
   return (
     <>
-      {shared ? (
+      {readOnly ? (
         <OwnDemoNotice why="El simulador mueve plata de mentira: hazlo en tu propia cuenta para no cruzarte con nadie." />
       ) : null}
 
@@ -54,7 +55,7 @@ async function SimulatorContent() {
         <div role="group" aria-label="Plantilla" className="grid grid-cols-3 gap-2">
           {Object.values(TEMPLATES).map((t) => {
             const current = t.id === mandate.template && !revoked;
-            return current || shared ? (
+            return current || readOnly ? (
               <span
                 key={t.id}
                 aria-current={current ? "true" : undefined}
@@ -100,7 +101,7 @@ async function SimulatorContent() {
                     {expected.text}
                   </p>
                   {order.simulated ? <p className="mt-1 text-sm leading-6 text-ink-2">{YIELD_NOTE}</p> : null}
-                  {shared ? null : (
+                  {readOnly ? null : (
                     <ActionForm
                       action={runOrder}
                       fields={{ order: order.id }}
@@ -136,7 +137,7 @@ async function SimulatorContent() {
               <Sheet className="px-4 py-4">
                 <h3 className="text-[15px] leading-snug font-semibold text-ink">{event.title}</h3>
                 <p className="mt-1 text-sm leading-6 text-ink-2">{event.hint}</p>
-                {shared ? null : (
+                {readOnly ? null : (
                   <ActionForm action={runEvent} fields={{ event: event.id }} label="Disparar" pendingLabel="Enviando…" className="mt-3" />
                 )}
               </Sheet>
@@ -145,7 +146,7 @@ async function SimulatorContent() {
         </ul>
       </section>
 
-      {shared ? null : (
+      {readOnly ? null : (
         <section className="mt-12">
           <SectionTitle>Empezar de nuevo</SectionTitle>
           <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">

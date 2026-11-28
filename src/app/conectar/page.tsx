@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ConnectAgent, DisconnectAgent } from "@/components/connect-agent";
+import { OwnDemoNotice } from "@/components/demo-account";
 import { PageShell, Sheet } from "@/components/page-shell";
 import { SectionTitle, Skeleton, Tone } from "@/components/ui";
 import { timeOf } from "@/lib/present";
@@ -52,7 +53,8 @@ export default function ConnectPage() {
 }
 
 async function ConnectContent() {
-  const { accountId, shared } = await currentAccount();
+  const { accountId, shared, canDecide } = await currentAccount();
+  const readOnly = !canDecide;
   const services = getServices();
   const [connections, { account }] = await Promise.all([services.listAgentConnections(accountId), services.getAccountOverview(accountId)]);
   const active = connections.filter((c) => !c.revokedAt);
@@ -77,7 +79,7 @@ async function ConnectContent() {
                       {c.lastUsedAt ? `Usada el ${timeOf(c.lastUsedAt, account.timezone)}` : "Sin usar todavía"}
                     </span>
                   </span>
-                  <DisconnectAgent connectionId={c.id} label={c.label} />
+                  {readOnly ? null : <DisconnectAgent connectionId={c.id} label={c.label} />}
                 </li>
               ))}
             </ul>
@@ -100,13 +102,18 @@ async function ConnectContent() {
 
       <section className="mt-10">
         <SectionTitle>Nueva llave</SectionTitle>
-        {shared ? (
-          <p className="mb-3 max-w-prose text-sm leading-6 text-wait">
-            Estás en la cuenta de demo compartida: la llave sirve para la cuenta de todos.
-          </p>
-        ) : null}
-        {/* TODO Eliud: decide with the MCP lane whether the shared account may mint tokens from here. */}
-        <ConnectAgent />
+        {readOnly ? (
+          <OwnDemoNotice why="Las llaves de esta cuenta solo las crea su dueño. Crea tu propia cuenta y conecta tu agente ahí." />
+        ) : (
+          <>
+            {shared ? (
+              <p className="mb-3 max-w-prose text-sm leading-6 text-wait">
+                Eres el dueño de la cuenta compartida: la llave sirve para la demo en vivo.
+              </p>
+            ) : null}
+            <ConnectAgent />
+          </>
+        )}
       </section>
 
       <section className="mt-10">

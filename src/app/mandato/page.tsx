@@ -30,7 +30,8 @@ export default function MandatePage() {
 }
 
 async function MandateContent() {
-  const { accountId, shared } = await currentAccount();
+  const { accountId, canDecide } = await currentAccount();
+  const readOnly = !canDecide;
   const overview = await getServices().getAccountOverview(accountId);
   const { account, mandate } = overview;
   const revoked = mandate.status === "revoked";
@@ -38,7 +39,7 @@ async function MandateContent() {
 
   return (
     <>
-      {shared ? <OwnDemoNotice why="Para cambiar el mandato, crea tu propia cuenta: así no le cambias la demo a nadie." /> : null}
+      {readOnly ? <OwnDemoNotice why="Para cambiar el mandato, crea tu propia cuenta: así no le cambias la demo a nadie." /> : null}
 
       <section className="mt-8">
         <SectionTitle aside={`Versión ${mandate.version}`}>{TEMPLATES[mandate.template].name}</SectionTitle>
@@ -83,7 +84,7 @@ async function MandateContent() {
                     <span className="block truncate text-[15px] font-medium text-ink">{r.displayName}</span>
                     <span className="block text-sm text-ink-2">@{r.belotag}</span>
                   </span>
-                  {shared ? null : (
+                  {readOnly ? null : (
                     <ActionForm
                       action={removeRecipient}
                       fields={{ belotag: r.belotag }}
@@ -98,7 +99,7 @@ async function MandateContent() {
           </Sheet>
         )}
 
-        {shared ? null : (
+        {readOnly ? null : (
           <ActionForm action={addRecipient} label="Agregar destinatario" pendingLabel="Agregando…" className="mt-4">
             <div className="mb-3 grid gap-3 sm:grid-cols-2">
               <label className="block">
@@ -146,7 +147,7 @@ async function MandateContent() {
                   </div>
                   <p className="mt-1 text-sm leading-6 text-ink-2">{t.summary}</p>
                   {current ? null : <ChangePreview changes={diffRules(mandate.rules, rulesFromTemplate(t.id, RULES_DATE), account.baseCurrency)} />}
-                  {current || shared ? null : (
+                  {current || readOnly ? null : (
                     <ActionForm
                       action={chooseTemplate}
                       fields={{ template: t.id }}
@@ -165,7 +166,7 @@ async function MandateContent() {
       {/* TODO (needs contract): historial de versiones. src/services/contracts.ts has no method to list
           past mandate versions yet: it needs a `contrato` PR with the MCP lane. */}
 
-      {revoked || shared ? null : (
+      {revoked || readOnly ? null : (
         <section className="mt-12">
           <SectionTitle>Revocar todo</SectionTitle>
           <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
