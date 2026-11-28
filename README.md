@@ -44,11 +44,18 @@ npm run dev                  # http://localhost:3000
 
 ## Conectar un agente por MCP
 
-El servidor MCP está en `/api/mcp` y pide `Authorization: Bearer <token>`.
+El servidor MCP está en `/api/mcp`, con `Authorization: Bearer <token>`. También está en
+`/api/mcp/<token>`, para clientes que no pueden mandar ese encabezado.
 
 - **Claude Code:** `claude mcp add --transport http belo-mandatos http://localhost:3000/api/mcp --header "Authorization: Bearer $MCP_DEMO_TOKEN"`
-- **Claude.ai:** Personalizar → Conectores → Agregar conector personalizado, con la URL del deploy (`https://…/api/mcp`) y el encabezado `Authorization`.
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transporte Streamable HTTP, misma URL y encabezado.
+- **Claude.ai:** Personalizar → Conectores → Agregar conector personalizado.
+  - URL: `https://banca-agentica.vercel.app/api/mcp/<token>`
+  - Elegir "No sign-in" y no agregar encabezados.
+  - Va así porque Claude.ai reserva `Authorization` para OAuth y los nombres de encabezado propios necesitan aprobación de Anthropic.
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transporte Streamable HTTP, con cualquiera de las dos formas.
+
+El token en la URL puede quedar en los registros del servidor. Para la demo, con datos ficticios, sirve; en
+producción iría OAuth con la identidad de Belo.
 
 Si la contraseña de la base tiene caracteres especiales (`@ # : / ? %`), va codificada en la URL
 (`@` → `%40`, `#` → `%23`).
