@@ -39,6 +39,16 @@ npm run dev                  # http://localhost:3000
 | `DATABASE_URL_MIGRATIONS` | Pooler en modo sesión (puerto 5432): migraciones |
 | `SESSION_SECRET` | Firmar la cookie de la demo |
 | `CRON_SECRET` | Proteger la ruta del cron |
+| `SERVICES` | `fake` (por defecto, en memoria) o `db` (Postgres, cuando exista: #9) |
+| `MCP_DEMO_TOKEN` | Token fijo (24 caracteres o más) para conectar un agente a la cuenta demo mientras llega `/conectar` (#27). Solo funciona con `SERVICES=fake` |
+
+## Conectar un agente por MCP
+
+El servidor MCP está en `/api/mcp` y pide `Authorization: Bearer <token>`.
+
+- **Claude Code:** `claude mcp add --transport http belo-mandatos http://localhost:3000/api/mcp --header "Authorization: Bearer $MCP_DEMO_TOKEN"`
+- **Claude.ai:** Personalizar → Conectores → Agregar conector personalizado, con la URL del deploy (`https://…/api/mcp`) y el encabezado `Authorization`.
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transporte Streamable HTTP, misma URL y encabezado.
 
 Si la contraseña de la base tiene caracteres especiales (`@ # : / ? %`), va codificada en la URL
 (`@` → `%40`, `#` → `%23`).
