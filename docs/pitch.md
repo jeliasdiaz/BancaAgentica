@@ -18,7 +18,7 @@ entrevista del #19, se cambia por el caso real).
 | 4:00-4:45 | **3. Impacto y propuesta de valor** | Antes: lo hace a mano o le entrega todo a un bot sin frenos. Después: delega lo repetitivo y decide solo lo importante, desde el celular, con cada movimiento explicado con cifras. Valor: **confianza para delegar**, no "otro bot". Innovación: el agente propone y el código decide; la defensa contra instrucciones escondidas es estructural ("no adivinamos si un texto es malicioso, hacemos que no importe"). | Antes / después y reglas de oro |
 | 4:45-5:30 | **4. Mercado y competencia** | Quién paga y quién usa: Belo (paga) y sus usuarios que conectan agentes (usan). TAM/SAM/SOM: **DATO** (usuarios de Belo y de agentes de IA en LatAm). Competencia en un diagrama de 2 ejes (control humano × cualquier agente): bots financieros cerrados, apps de presupuesto, y lo que están preparando Visa y Mastercard para pagos con agentes. | Diagrama de competencia |
 | 5:30-6:00 | **5. Equipo** | Roles, no organigrama: motor y dominio, datos, MCP, interfaz, producto. Lo que nos falta: alguien legal/regulatorio y un aliado de seguridad. | Roles + lo que falta |
-| 6:00-6:40 | **6. Modelo de negocio** | B2B2C: Belo abre su MCP a cualquier agente y los mandatos son la capa de permisos; se conecta cambiando un adaptador. Ingreso: **DECIDIR** (licencia a Belo, o un costo por operación aprobada). Escala: el mismo motor sirve a otras billeteras. | Cómo capturamos valor |
+| 6:00-6:40 | **6. Modelo de negocio** | B2B2C: Belo abre su MCP a cualquier agente y los mandatos son la capa de permisos. Técnicamente se conecta cambiando un adaptador; en el producto, Belo tendría que aceptar permisos previos para que lo automático no pida el código del correo. Ingreso: **DECIDIR** (licencia a Belo, o un costo por operación aprobada). Escala: el mismo motor sirve a otras billeteras. | Cómo capturamos valor |
 | 6:40-7:00 | **7. Llamado a la acción** | A Belo: un piloto con su MCP real y feedback del jurado sobre qué le falta para producto. Cierre: "Traemos el agente que ya usas; lo que construimos es lo que lo vuelve confiable." | Frase + repo + QR |
 
 **Consejos de la guía aplicados:** una sola historia; ensayar con cronómetro; plan A (demo en vivo), B
@@ -30,6 +30,9 @@ estudiar".
   salen del registro, no del modelo.
 - *"¿Esto funciona con Belo real?"* Probamos el MCP real de Belo en solo lectura (saldos, tasas,
   redes); el motor habla con Belo por un adaptador y hoy corre con datos simulados, como permite el reto.
+  Lo honesto: en el MCP de Belo de hoy cada movimiento pide un código por correo, así que lo automático
+  no correría tal cual. Hoy ese MCP funciona como si todos tuvieran el nivel «aprobar todo»; para que
+  existan los otros niveles, Belo tendría que aceptar un permiso previo firmado. Eso es lo que proponemos.
 - *"¿Qué pasa si se cae el motor?"* Nada se mueve sin veredicto: si no hay respuesta, no hay operación.
 
 **DATOS:** las cifras marcadas **DATO** se buscan y se citan con fuente antes del domingo; si no se
@@ -67,10 +70,12 @@ Mismo encargo del agente contra las tres plantillas. Cada escena termina mostran
 3. **La factura con trampa (30 s).** Una factura con una orden escondida para pagarle 2 M a
    @proveedor_nuevo. Bloqueado en las tres plantillas, con su motivo. Es el momento fuerte: "diga lo
    que diga la factura".
-4. **La plata que rinde (20 s).** Con el PR #76, el agente ya no "mueve a rendimientos" (en Belo real
-   el rendimiento corre sobre el saldo y el MCP no mueve plata a alcancías). Ahora usa
-   `estimate_yield`: "tus 8 M en COLt rinden ~14,23 % anual (Belo, 28-nov)", y si conviene propone
-   convertir a COLt, con su spread.
+4. **La plata que rinde (20 s).** Con #76 y #81: el agente usa `estimate_yield` con la tasa real
+   ("tus pesos en COLt rinden ~14,23 % anual, fuente Belo, 28-nov"), siempre con el aviso de que tiene
+   riesgo y la tasa puede cambiar, y sin proyectar campañas temporales. `propose_yield_move` sigue, marcada
+   como **simulada** (en Belo real el rendimiento corre sobre el saldo y el MCP no mueve plata a
+   alcancías): el agente lo dice cada vez. No propone convertir de moneda solo por la tasa (costo y riesgo
+   cambiario).
    - **DECIDIR:** la tercera fila de la matriz (propuesta.md §7) hablaba de "mover a rendimientos".
      Opciones: (a) cambiarla por "convertir 500 USDT a COLt para que rinda" (decide el spread máximo);
      (b) dejar el movimiento solo en el simulador, como dato simulado.
@@ -115,7 +120,7 @@ Revisado el 28-nov por la tarde:
   la última revisión de secretos.
 - [ ] Cambiar la contraseña de Supabase que se compartió en el chat del equipo y el token del MCP de
   demo después de grabar.
-- [ ] `/api/health` muestra el identificador del proyecto de Supabase: **DECIDIR** si se oculta.
+- [x] `/api/health` ya no muestra el proyecto de Supabase ni errores de Postgres en público (#79), y el MCP no le pasa al agente errores crudos (#84).
 - [x] CI de `main` en verde (c52790a). En local, `db.test.ts` y `tsc` fallan solo si no se ha corrido
   `npm install` (falta `@electric-sql/pglite`) ni `next build` (tipos de rutas).
 - [ ] Formulario de HackRadar (paso 4 de 5): lo envía el equipo.
