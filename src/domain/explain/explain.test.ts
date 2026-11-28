@@ -23,6 +23,9 @@ const CREATED = new Date("2026-11-28T12:00:00Z");
 const NOW = new Date("2026-12-05T15:00:00Z");
 const BOOK = parsePriceList([{ pairCode: "USDT/COLt", bid: "3441.24", ask: "3519.535595105" }]);
 
+// Mercado con el spread abierto (3,40 %), por encima del 2,5 % real de la plantilla Escudo.
+const WIDE_BOOK = parsePriceList([{ pairCode: "USDT/COLt", bid: "3400", ask: "3520" }]);
+
 function mandate(id: TemplateId, overrides: Partial<MandateRules> = {}, status: MandateStatus = "active"): Mandate {
   return { id: `m-${id}`, version: 1, template: id, status, rules: { ...rulesFromTemplate(id, CREATED), ...overrides } };
 }
@@ -59,10 +62,11 @@ function record(
   status: OperationStatus,
   extra: Partial<OperationRecord> = {},
   context: Partial<EvaluationContext> = {},
+  book = BOOK,
 ): OperationRecord {
   const quote =
     proposal.kind === "conversion"
-      ? buildQuote(BOOK, proposal.params.from, proposal.params.to, proposal.params.amount, {
+      ? buildQuote(book, proposal.params.from, proposal.params.to, proposal.params.amount, {
           source: "live",
           fetchedAt: NOW.toISOString(),
         })!
@@ -182,14 +186,14 @@ describe("explain(): textos completos", () => {
 
   it("conversión bloqueada por spread alto", () => {
     const e = explain(
-      record({ kind: "conversion", params: { from: "COLt", to: "USDT", amount: "400000" }, amountBase: "400000" }, mandate("escudo", { spread_max: "0.02" }), "blocked"),
+      record({ kind: "conversion", params: { from: "COLt", to: "USDT", amount: "400000" }, amountBase: "400000" }, mandate("escudo"), "blocked", {}, {}, WIDE_BOOK),
     );
     expect(e.what).toBe("No convertí $400.000 a USDT.");
     expect(e.why).toBe(
-      "Convertir ahora cuesta una diferencia de 2,22 % entre compra y venta, y tu mandato Escudo solo acepta hasta 2,00 %.",
+      "Convertir ahora cuesta una diferencia de 3,41 % entre compra y venta, y tu mandato Escudo solo acepta hasta 2,50 %.",
     );
     expect(e.money).toBe(
-      "Pasarías $400.000 y recibirías 113,65 USDT, a 1 USDT = $3.519,54. Frente al precio medio, el costo de convertir es 1,28 USDT (1,11 %). No se movió plata de tu cuenta.",
+      "Pasarías $400.000 y recibirías 113,64 USDT, a 1 USDT = $3.520,00. Frente al precio medio, el costo de convertir es 1,97 USDT (1,70 %). No se movió plata de tu cuenta.",
     );
   });
 
