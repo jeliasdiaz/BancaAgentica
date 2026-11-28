@@ -274,7 +274,9 @@ Detalle completo en [arquitectura.md](arquitectura.md).
 ## 16. Pendientes
 
 - **Nombre del producto.**
-- **Conexión a Supabase:** la pasa quien tiene la cuenta.
+- ~~**Conexión a Supabase:** la pasa quien tiene la cuenta.~~ Listo: proyecto `belo-mandatos` en
+  us-east-1, con las 11 tablas migradas y RLS activo. Las cadenas de conexión se pasan por privado,
+  nunca por el repo.
 - **Preguntas para los mentores:** ¿qué herramientas trae el MCP de Belo? ¿El proveedor de tarjetas de
   Belo deja decidir cada cobro en tiempo real?
 - **Belotag:** si alguien del equipo tiene cuenta en Belo, registrarlo en Equipos.

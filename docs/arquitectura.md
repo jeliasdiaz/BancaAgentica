@@ -122,16 +122,20 @@ evaluate({
   mandate,   // reglas ya validadas con zod
   context: {
     now, timezone,
+    baseCurrency,         // moneda de los límites y la reserva (COLt)
     recipients,           // belotags permitidos
     balances,             // por moneda y bucket
     outboundToday,        // suma de salidas ejecutadas hoy (día local), en moneda base
     outboundThisMonth,    // ídem, mes local
-    quote,                // si la operación convierte
+    outboundToRecipientThisMonth, // ídem, por destinatario: una obligación sale sola una vez al mes
+    quote,                // si la operación convierte (la del mismo par y monto)
     monthlyFixedExpenses, // suma de obligaciones; define la reserva
   },
   mode,      // 'propose' o 'approved' (revalidación al aprobar)
-}) // → { verdict, code, detail }
+}) // → { verdict, code, rule, detail }
 ```
+
+Implementado en `src/domain/engine/evaluate.ts`; la matriz y los bordes están en `matrix.test.ts`.
 
 ### Orden de las reglas (gana la primera que aplique)
 
@@ -153,7 +157,19 @@ evaluate({
 | 14 | Cambio de mandato | `needs_approval` | `mandate_change_requires_signature` |
 
 En modo `approved` (cuando la persona aprueba) se vuelven a correr los chequeos 1 a 8. Los pasos 9
-a 12 los cubre la firma de la persona.
+a 12 los cubre la firma de la persona, y si todo pasa el código es `approved_by_person`.
+
+Detalles de la implementación:
+
+- **Chequeo previo (regla 0):** un monto que no es un decimal mayor que cero, o una conversión a la
+  misma moneda, sale `blocked` con `invalid_proposal`.
+- **Regla 5:** sin una cotización del mismo par y monto, la conversión sale `blocked` con
+  `missing_quote`. El spread se compara como fracción (ver §10).
+- **Regla 7:** la reserva se guarda en moneda base, así que solo limita depósitos en moneda base.
+- **Regla 10:** `max_amount` también topa lo ya pagado a ese destinatario en el mes; así el agente no
+  puede pagar el arriendo dos veces de forma automática. Si se pasa, la salida sigue a las reglas 11
+  y 12. La ventana de días cruza meses (día 30 ± 3 incluye el 1) y un día 31 se toma como el último
+  día del mes.
 
 **Frenos y compras con tarjeta.** Congelar la tarjeta no pasa por las reglas de gasto: es un freno
 temporal y reversible, y siempre está permitido (*frenar es gratis, soltar cuesta*). Descongelarla
@@ -173,6 +189,11 @@ en el momento. Si conviene preguntarle algo a la persona, se crea una solicitud 
 | 4 | Cobro automático por encima del monto registrado | `blocked`, más una solicitud `subscription_price_change` | `subscription_price_increase` |
 | 5 | Cobro automático dentro del monto registrado | `auto` | `subscription_within_amount` |
 | 6 | Cobro automático de un comercio sin suscripción registrada | `auto`, más un aviso | `unknown_recurring_merchant` |
+
+Implementado en `src/domain/engine/card.ts` (`evaluateCardCharge`). Antes de la regla 2 también se
+rechaza un cobro sin saldo (`insufficient_funds`). El comercio se reconoce por nombre o por el texto
+del extracto. Un cobro en otra moneda que la registrada no se puede comparar, así que se frena como
+subida de precio.
 
 **Ventanas de día y mes:** se calculan en la zona horaria de la cuenta, no en UTC. Solo suman las
 salidas `executed`; las pendientes se revalidan al aprobarse.
@@ -194,7 +215,14 @@ salidas `executed`; las pendientes se revalidan al aprobarse.
 ```
 
 Escudo: `scope` sin rendimientos, `auto_limit` de 300.000 por operación y por día, `spread_max`
-0,025, sin obligaciones. Bóveda: `outbound_per_day` en `"0"`, con lo que toda salida pide aprobación.
+0,025, sin obligaciones. Bóveda: `outbound_per_day` en `"0"`, con lo que toda salida pide aprobación;
+`spread_max` 0,03 y reserva de 30 días. Los documentos no fijan el tope mensual de Escudo ni de
+Bóveda: en `templates.ts` van 3.000.000 y 4.000.000 (más que el arriendo, para que la matriz pida
+aprobación en vez de bloquear). Todos los mandatos vencen 90 días después de creados.
+
+**Ojo con el spread de hoy:** USDT/COLt está en 2,22 % y el límite de Escudo es 2,5 %. El precio se
+mueve, así que en vivo una conversión con Escudo puede salir bloqueada. Para una demo predecible, el
+simulador debería poder usar la foto de precios.
 
 ## 6. Flujos
 
@@ -286,7 +314,9 @@ la ve con `list_operations` o `get_balances`.
 - **Clientes:**
   - Claude.ai: Personalizar → Conectores → Agregar conector personalizado → URL del deploy + el
     encabezado con el token. Claude se conecta desde la nube de Anthropic, así que solo funciona contra
-    el deploy público, no contra `localhost`. El plan gratis permite un conector.
+    el deploy público, no contra `localhost`. El plan gratis permite un conector. **Por verificar
+    pronto:** si el formulario del conector solo acepta la URL (y OAuth) y no encabezados, el token va
+    en la ruta (`/api/mcp/<token>`).
   - Claude Code: `claude mcp add --transport http belo-mandatos <url>/api/mcp --header "Authorization: Bearer <token>"`.
   - Desarrollo local: MCP Inspector o Claude Code contra `http://localhost:3000/api/mcp`.
 - **Instrucciones del servidor** (las lee cualquier agente): llama `get_mandate` antes de proponer;
@@ -342,8 +372,10 @@ Plantillas en español por `kind` y `verdict_code`, con cuatro bloques:
 
 - **Qué pasó:** sale de los datos de la operación.
 - **Por qué:** regla aplicada, con su límite y el valor real.
-- **Con cuánta plata:** montos, tasa y costo frente al precio medio. Costo de una conversión = monto ×
-  (medio − tasa ejecutada), con medio = (bid + ask) / 2.
+- **Con cuánta plata:** montos, tasa y costo frente al precio medio, con medio = (bid + ask) / 2. El
+  costo es lo que se deja de recibir frente al medio: monto × (tasa media − tasa ejecutada), en la
+  moneda de destino. Al vender la moneda base del par (USDT → COLt con el par USDT/COLt) la tasa
+  ejecutada es el bid; al comprarla (COLt → USDT) es 1 / ask. Implementado en `src/domain/quote.ts`.
 - **Motivo del agente:** entre comillas y marcado como suyo.
 
 Ejemplos:
@@ -358,7 +390,11 @@ Ejemplos:
 ## 10. Precios
 
 - **Fuente:** `GET https://api.belo.app/public/price`: arreglo de pares con `bid`, `ask` y `spread`
-  como strings (`spread` en % sobre el `ask`; no trae `mid`).
+  como strings (`spread` en % sobre el `ask`; no trae `mid`). Algunos pares vienen repetidos: se usa
+  el primero.
+- **Unidades:** el `spread` de la API está en porcentaje ("2.2246" = 2,22 %) y `spread_max` es una
+  fracción ("0.025"). El código no usa el campo de la API: calcula (ask − bid) / ask como fracción.
+- **Solo pares directos:** COLt ↔ USDT existe; no se arman rutas cruzadas, que pagarían dos spreads.
 - **Caché:** 60 s en memoria por instancia.
 - **Respaldo:** si la API falla, `data/price-snapshot.json` (foto con fecha) y la interfaz dice
   "precio de respaldo del …".
