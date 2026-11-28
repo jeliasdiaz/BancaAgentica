@@ -1,29 +1,38 @@
 // In-memory implementation of the contract (src/services/contracts.ts).
 // It runs the real engine (evaluate, evaluateCardCharge) and the real quote math over Belo's prices
-// (live in the app through src/adapters/prices, the snapshot in data/ in tests), so the interface
-// and the MCP see the same decisions the database version will make. State lives in memory and resets when the process restarts: fine for local work and
-// tests, not for the deploy (database implementation: issue #9).
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+// (live in the app through src/adapters/prices, the snapshot in data/ in tests). The decisions, the
+// effects on balances and the texts come from ./common, shared with the Postgres version (./db.ts),
+// so both behave the same. State lives in memory and resets when the process restarts: fine for
+// local work and tests, not for the deploy (use SERVICES=db there).
+import { randomUUID } from "node:crypto";
 import { evaluateCardCharge, type CardCharge } from "@/domain/engine/card";
 import { evaluate, normalizeBelotag } from "@/domain/engine/evaluate";
-import {
-  classOf,
-  mandateRulesSchema,
-  type Balance,
-  type Bucket,
-  type EvaluationContext,
-  type Evaluation,
-  type Mandate,
-  type MandateRules,
-  type Proposal,
-  type TemplateId,
-} from "@/domain/engine/rules";
+import { classOf, type Balance, type Bucket, type Mandate, type MandateRules } from "@/domain/engine/rules";
 import { rulesFromTemplate } from "@/domain/engine/templates";
-import { explain } from "@/domain/explain";
-import { Decimal, dec, isPositiveAmount, toAmount, type Amount } from "@/domain/money";
-import { beloPrices, snapshotPrices, type PriceSnapshot } from "@/adapters/prices/belo-public";
-import { buildQuote, toBase, type PriceBook, type Quote } from "@/domain/quote";
-import { localDayRange, localMonthRange } from "@/domain/time";
+import { Decimal, dec, isPositiveAmount, toAmount } from "@/domain/money";
+import { beloPrices } from "@/adapters/prices/belo-public";
+import { buildQuote, toBase } from "@/domain/quote";
+import {
+  APPROVAL_TTL_MS,
+  DEMO_ACCOUNT_ID,
+  RECENT_ACTIVITY,
+  SNAPSHOT_SOURCE,
+  buildContext,
+  effectsOf,
+  hashToken,
+  iso,
+  newToken,
+  paramsOf,
+  recordOf as recordWith,
+  resultOf as resultWith,
+  seedData,
+  statusOf,
+  toEngineProposal,
+  verdictFields,
+  type Move,
+  type PriceSource,
+  type StoredOperation,
+} from "./common";
 import {
   ServiceError,
   type AccountOverview,
@@ -34,24 +43,14 @@ import {
   type MandateView,
   type OperationRecord,
   type OperationResult,
-  type OperationStatus,
   type ProposalInput,
   type ProposeInput,
   type RecipientView,
   type Services,
 } from "./contracts";
 
-/** Always available in the fake, seeded on first use with the Freelancer template. */
-export const DEMO_ACCOUNT_ID = "demo";
+export { DEMO_ACCOUNT_ID, type PriceSource } from "./common";
 
-const APPROVAL_TTL_MS = 15 * 60_000;
-const RECENT_ACTIVITY = 20;
-
-/** Where prices come from: Belo's public API in the app, the fixed snapshot in tests. */
-export type PriceSource = { getPrices(): Promise<PriceSnapshot> };
-const SNAPSHOT_SOURCE: PriceSource = { getPrices: async () => snapshotPrices() };
-
-type StoredOperation = Omit<OperationRecord, "explanation">;
 type MandateState = Omit<Mandate, "status"> & { status: Mandate["status"] };
 type ConnectionState = AgentConnectionView & { tokenHash: string };
 
@@ -104,137 +103,43 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     }
   }
 
-  function contextFor(state: AccountState, at: Date, quote?: Quote): EvaluationContext {
-    const timezone = state.account.timezone;
-    const day = localDayRange(at, timezone);
-    const month = localMonthRange(at, timezone);
-    const within = (op: StoredOperation, range: { start: Date; end: Date }) => {
-      const t = Date.parse(op.executedAt ?? "");
-      return t >= range.start.getTime() && t < range.end.getTime();
-    };
-    const outbound = state.operations.filter((op) => op.opClass === "outbound" && op.status === "executed");
-    const thisMonth = outbound.filter((op) => within(op, month));
-    const toRecipient: Record<string, Amount> = {};
-    for (const op of thisMonth) {
-      const to = normalizeBelotag(String(op.params.to));
-      toRecipient[to] = toAmount(dec(toRecipient[to] ?? "0").plus(op.amountBase ?? "0"));
-    }
-    return {
-      now: at,
-      timezone,
-      baseCurrency: state.account.baseCurrency,
-      recipients: state.recipients.map((r) => r.belotag),
+  function contextFor(state: AccountState, at: Date, quote?: Parameters<typeof buildContext>[0]["quote"]) {
+    return buildContext({
+      account: state.account,
+      recipients: state.recipients,
       balances: balanceList(state),
-      outboundToday: sumBase(outbound.filter((op) => within(op, day))),
-      outboundThisMonth: sumBase(thisMonth),
-      outboundToRecipientThisMonth: toRecipient,
+      outbound: state.operations.filter((op) => op.opClass === "outbound" && op.status === "executed"),
+      at,
       quote,
-      // The reserve comes from the person's fixed expenses, not from the mandate's obligations (#44, #46).
-      monthlyFixedExpenses: state.account.monthlyFixedExpenses,
-    };
-  }
-
-  function toEngineProposal(
-    state: AccountState,
-    input: ProposalInput,
-    prices: PriceSnapshot,
-  ): { proposal: Proposal; quote?: Quote } {
-    const book = prices.book;
-    const base = state.account.baseCurrency;
-    switch (input.kind) {
-      case "payment":
-        return {
-          proposal: {
-            kind: "payment",
-            params: { to: input.to, amount: input.amount, currency: input.currency },
-            amountBase: amountInBase(book, input.amount, input.currency, base),
-          },
-        };
-      case "conversion": {
-        const quote = isPositiveAmount(input.amount)
-          ? (buildQuote(book, input.from, input.to, input.amount, prices) ?? undefined)
-          : undefined;
-        return {
-          proposal: {
-            kind: "conversion",
-            params: { from: input.from, to: input.to, amount: input.amount },
-            amountBase: amountInBase(book, input.amount, input.from, base),
-          },
-          quote,
-        };
-      }
-      case "yield_deposit":
-      case "yield_withdraw":
-        return {
-          proposal: {
-            kind: input.kind,
-            params: { currency: input.currency, amount: input.amount },
-            amountBase: amountInBase(book, input.amount, input.currency, base),
-          },
-        };
-      case "mandate_change": {
-        const parsed = mandateRulesSchema.safeParse(input.rules);
-        if (!parsed.success) {
-          throw new ServiceError("invalid_input", `Las reglas propuestas no son válidas: ${parsed.error.message}`);
-        }
-        return { proposal: { kind: "mandate_change", params: { rules: parsed.data } } };
-      }
-    }
-  }
-
-  function decide(state: AccountState, op: StoredOperation, evaluation: Evaluation) {
-    op.verdict = evaluation.verdict;
-    op.verdictCode = evaluation.code;
-    op.verdictDetail = { ...evaluation.detail, rule: evaluation.rule };
+    });
   }
 
   function execute(state: AccountState, op: StoredOperation, at: Date) {
-    const p = op.params;
-    switch (op.kind) {
-      case "payment":
-        move(state, String(p.currency), "available", `-${p.amount}`);
-        op.result = { paid: p.amount, currency: p.currency, to: normalizeBelotag(String(p.to)) };
-        break;
-      case "conversion": {
-        const q = op.quote;
-        if (!q) throw new Error("Una conversión sin cotización no se ejecuta.");
-        move(state, q.from, "available", `-${q.amountIn}`);
-        move(state, q.to, "available", q.amountOut);
-        op.result = { from: q.from, amountIn: q.amountIn, to: q.to, amountOut: q.amountOut, rate: q.rate, cost: q.cost, pair: q.pair };
-        break;
-      }
-      case "yield_deposit":
-        move(state, String(p.currency), "available", `-${p.amount}`);
-        move(state, String(p.currency), "yield", String(p.amount));
-        op.result = { moved: p.amount, currency: p.currency, to: "yield" };
-        break;
-      case "yield_withdraw":
-        move(state, String(p.currency), "yield", `-${p.amount}`);
-        move(state, String(p.currency), "available", String(p.amount));
-        op.result = { moved: p.amount, currency: p.currency, to: "available" };
-        break;
-      case "mandate_change": {
-        const current = currentMandate(state);
-        if (current.status === "active") current.status = "superseded";
-        state.mandates.push({
-          id: randomUUID(),
-          version: current.version + 1,
-          template: current.template,
-          status: "active",
-          rules: p.rules as MandateRules,
-        });
-        op.result = { newVersion: current.version + 1 };
-        break;
-      }
-      default:
-        throw new Error(`El fake no sabe ejecutar "${op.kind}" como propuesta.`);
+    const { moves, result } = effectsOf(op);
+    for (const m of moves) move(state, m);
+    op.result = result;
+    if (op.kind === "mandate_change") {
+      const current = currentMandate(state);
+      if (current.status === "active") current.status = "superseded";
+      state.mandates.push({
+        id: randomUUID(),
+        version: current.version + 1,
+        template: current.template,
+        status: "active",
+        rules: op.params.rules as MandateRules,
+      });
+      op.result = { newVersion: current.version + 1 };
     }
     op.status = "executed";
     op.executedAt = iso(at);
     op.decidedAt ??= iso(at);
   }
 
-  function newOperation(state: AccountState, fields: Partial<StoredOperation> & Pick<StoredOperation, "kind" | "initiator" | "params" | "status">, at: Date): StoredOperation {
+  function newOperation(
+    state: AccountState,
+    fields: Partial<StoredOperation> & Pick<StoredOperation, "kind" | "initiator" | "params" | "status">,
+    at: Date,
+  ): StoredOperation {
     const op: StoredOperation = {
       id: randomUUID(),
       accountId: state.account.id,
@@ -259,20 +164,19 @@ export function createFakeServices(options: FakeOptions = {}): Services {
     return op;
   }
 
-  function resultOf(state: AccountState, op: StoredOperation): OperationResult {
+  function ctxOf(state: AccountState) {
     return {
-      operationId: op.id,
-      status: op.status,
-      verdict: op.verdict,
-      code: op.verdictCode,
-      detail: op.verdictDetail ?? {},
-      explanation: explanationOf(state, op),
-      nextStep: nextStepFor(op, state.account.timezone),
+      account: state.account,
+      templateOf: (version: number | null) => state.mandates.find((m) => m.version === version)?.template ?? null,
     };
   }
 
+  function resultOf(state: AccountState, op: StoredOperation): OperationResult {
+    return resultWith(op, ctxOf(state));
+  }
+
   function recordOf(state: AccountState, op: StoredOperation): OperationRecord {
-    return { ...op, explanation: explanationOf(state, op) };
+    return recordWith(op, ctxOf(state));
   }
 
   function mandateView(state: AccountState): MandateView {
@@ -353,15 +257,14 @@ export function createFakeServices(options: FakeOptions = {}): Services {
         if (existing) return resultOf(state, existing);
       }
 
-      const { proposal, quote } = toEngineProposal(state, input.proposal, prices);
+      const { proposal, quote } = toEngineProposal(state.account.baseCurrency, input.proposal, prices);
       const evaluation = evaluate({
         proposal,
         mandate: currentMandate(state),
         context: contextFor(state, at, quote),
         mode: "propose",
       });
-      const status: OperationStatus =
-        evaluation.verdict === "auto" ? "executed" : evaluation.verdict === "needs_approval" ? "pending_approval" : "blocked";
+      const status = statusOf(evaluation);
 
       const op = newOperation(
         state,
@@ -377,10 +280,10 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           approvalExpiresAt: status === "pending_approval" ? iso(new Date(at.getTime() + APPROVAL_TTL_MS)) : null,
           idempotencyKey: input.idempotencyKey ?? null,
           decidedAt: status === "pending_approval" ? null : iso(at),
+          ...verdictFields(evaluation),
         },
         at,
       );
-      decide(state, op, evaluation);
       if (status === "executed") execute(state, op, at);
       return resultOf(state, op);
     },
@@ -394,9 +297,9 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       if (op.status !== "pending_approval") return resultOf(state, op);
 
       // Prices may have moved since the proposal: the hard rules (spread_max included) run again with a
-      // fresh quote. The tolerance against the approved price lives in the database version (#11).
+      // fresh quote. The tolerance against the approved price is issue #11.
       const input = { kind: op.kind, ...op.params } as ProposalInput;
-      const { proposal, quote } = toEngineProposal(state, input, prices);
+      const { proposal, quote } = toEngineProposal(state.account.baseCurrency, input, prices);
       const evaluation = evaluate({
         proposal,
         mandate: currentMandate(state),
@@ -406,7 +309,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       op.decidedAt = iso(at);
       if (evaluation.verdict === "blocked") {
         op.status = "blocked";
-        decide(state, op, evaluation);
+        Object.assign(op, verdictFields(evaluation));
         return resultOf(state, op);
       }
       if (quote) op.quote = quote;
@@ -526,7 +429,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       if (!isPositiveAmount(amount)) {
         throw new ServiceError("invalid_input", "El monto debe ser un decimal mayor que cero.");
       }
-      move(state, currency, "available", amount);
+      move(state, { currency, bucket: "available", delta: amount });
       const op = newOperation(
         state,
         {
@@ -568,12 +471,12 @@ export function createFakeServices(options: FakeOptions = {}): Services {
           status: approved ? "executed" : "blocked",
           decidedAt: iso(at),
           executedAt: approved ? iso(at) : null,
+          ...verdictFields(evaluation),
         },
         at,
       );
-      decide(state, op, evaluation);
       if (approved) {
-        move(state, charge.currency, "available", `-${charge.amount}`);
+        move(state, { currency: charge.currency, bucket: "available", delta: `-${charge.amount}` });
         op.result = { charged: charge.amount, currency: charge.currency, merchant: charge.merchant };
       }
       return resultOf(state, op);
@@ -594,7 +497,7 @@ export function createFakeServices(options: FakeOptions = {}): Services {
 
     async createAgentConnection(accountId, label) {
       const state = stateOf(accountId);
-      const token = `bm_${randomBytes(24).toString("base64url")}`;
+      const token = newToken();
       const connection: ConnectionState = {
         id: randomUUID(),
         label,
@@ -644,26 +547,13 @@ export function getFakeServices(): Services {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function seed(accountId: string, template: TemplateId, at: Date): AccountState {
+function seed(accountId: string, template: AccountState["mandates"][number]["template"], at: Date): AccountState {
+  const data = seedData(accountId, template, at);
   return {
-    account: {
-      id: accountId,
-      displayName: "Cuenta de demo",
-      belotag: accountId === DEMO_ACCOUNT_ID ? "demo" : `demo-${accountId.slice(0, 8)}`,
-      timezone: "America/Bogota",
-      baseCurrency: "COLt",
-      // Fixed expenses of the person (rent): with 30 days of reserve, $1.900.000 stays liquid.
-      monthlyFixedExpenses: "1900000",
-    },
-    balances: new Map([
-      [balanceKey("COLt", "available"), dec("8000000")],
-      [balanceKey("USDT", "available"), dec("1500")],
-    ]),
-    recipients: [
-      { belotag: "casero", displayName: "Casero (arriendo)" },
-      { belotag: "internet-hogar", displayName: "Internet del hogar" },
-    ],
-    mandates: [{ id: randomUUID(), version: 1, template, status: "active", rules: rulesFromTemplate(template, at) }],
+    account: { id: accountId, ...data.account },
+    balances: new Map(data.balances.map((b) => [balanceKey(b.currency, b.bucket), dec(b.amount)])),
+    recipients: data.recipients.map((r) => ({ ...r })),
+    mandates: [{ id: randomUUID(), version: 1, template, status: "active", rules: data.rules }],
     card: { status: "active", frozenReason: null, frozenBy: null, frozenAt: null },
     operations: [],
     connections: [],
@@ -685,32 +575,12 @@ function balanceList(state: AccountState): Balance[] {
   });
 }
 
-/** Adds a signed amount ("-1800000" debits). The engine already checked funds; this is a last guard. */
-function move(state: AccountState, currency: string, bucket: Bucket, signedAmount: string) {
+/** Applies a signed change. The engine already checked funds; this is a last guard. */
+function move(state: AccountState, { currency, bucket, delta }: Move) {
   const key = balanceKey(currency, bucket);
-  const next = (state.balances.get(key) ?? dec(0)).plus(signedAmount);
+  const next = (state.balances.get(key) ?? dec(0)).plus(delta);
   if (next.isNegative()) throw new Error(`Saldo negativo en ${currency} (${bucket}): el motor debió bloquearlo.`);
   state.balances.set(key, next);
-}
-
-function sumBase(ops: StoredOperation[]): Amount {
-  return toAmount(ops.reduce((acc, op) => acc.plus(op.amountBase ?? "0"), dec(0)));
-}
-
-/** Base-currency equivalent at the mid price. An invalid amount yields "0" so the engine rejects it. */
-function amountInBase(book: PriceBook, amount: string, currency: string, base: string): Amount {
-  if (!isPositiveAmount(amount)) return "0";
-  const value = toBase(book, amount, currency, base);
-  if (value === null) {
-    throw new ServiceError("invalid_input", `No hay precio para llevar ${currency} a ${base}.`);
-  }
-  return value;
-}
-
-function paramsOf(input: ProposalInput): Record<string, unknown> {
-  const params: Record<string, unknown> = { ...input };
-  delete params.kind;
-  return params;
 }
 
 function connectionView(connection: ConnectionState): AgentConnectionView {
@@ -721,71 +591,4 @@ function connectionView(connection: ConnectionState): AgentConnectionView {
     lastUsedAt: connection.lastUsedAt,
     revokedAt: connection.revokedAt,
   };
-}
-
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function iso(date: Date): string {
-  return date.toISOString();
-}
-
-function asText(value: unknown): string | undefined {
-  return value === undefined || value === null ? undefined : String(value);
-}
-
-/** Plain-language explanation from the record only (explain(), docs/arquitectura.md §9). */
-function explanationOf(state: AccountState, op: StoredOperation): string {
-  return explain({
-    kind: op.kind,
-    status: op.status === "executing" ? "executed" : op.status,
-    params: op.params,
-    amountBase: op.amountBase,
-    agentReason: op.agentReason,
-    verdict: op.verdict,
-    verdictCode: op.verdictCode,
-    verdictDetail: op.verdictDetail,
-    quote: op.quote,
-    result: op.result ? { amountOut: asText(op.result.amountOut), cost: asText(op.result.cost) } : null,
-    mandateTemplate: state.mandates.find((m) => m.version === op.mandateVersion)?.template ?? null,
-    baseCurrency: state.account.baseCurrency,
-    timezone: state.account.timezone,
-  }).text;
-}
-
-function nextStepFor(op: StoredOperation, timezone: string): string | null {
-  if (op.status === "pending_approval" && op.approvalExpiresAt) {
-    const until = new Intl.DateTimeFormat("es-CO", { timeZone: timezone, hour: "numeric", minute: "2-digit" }).format(
-      new Date(op.approvalExpiresAt),
-    );
-    // "a. m." already ends in a period: keep the time at the end of the sentence, not before another period.
-    return `La persona puede aprobarla en la app hasta las ${until}`;
-  }
-  if (op.status !== "blocked") return null;
-  switch (op.verdictCode) {
-    case "unknown_recipient":
-      return "Solo la persona puede agregar destinatarios, desde la app.";
-    case "out_of_scope":
-      return "Este mandato no permite esta operación. La persona puede cambiar de plantilla en la app.";
-    case "mandate_revoked":
-    case "mandate_expired":
-      return "La persona tiene que firmar un mandato nuevo en la app.";
-    case "spread_too_high":
-      return "El spread está por encima del máximo del mandato. Conviene intentarlo más tarde.";
-    case "missing_quote":
-      return "No hay cotización directa para ese par de monedas.";
-    case "insufficient_funds":
-      return "No hay saldo suficiente.";
-    case "monthly_hard_limit":
-      return "Se alcanzó el tope del mes de este mandato.";
-    case "exceeds_surplus":
-      return "Solo se puede mover a rendimientos lo que pase de la reserva.";
-    case "card_frozen":
-      return "La tarjeta está congelada; solo la persona puede descongelarla.";
-    case "invalid_proposal":
-      return "Revisa la propuesta: el monto debe ser un decimal mayor que cero.";
-    default:
-      return null;
-  }
 }
