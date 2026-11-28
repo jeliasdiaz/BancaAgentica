@@ -11,6 +11,7 @@ Repositorio público.
 | Qué | Dónde |
 |---|---|
 | **Propuesta final: todo lo decidido, en un solo lugar** | [docs/propuesta.md](docs/propuesta.md) |
+| **Plan del equipo: hitos, carriles, reglas de trabajo** | [docs/plan.md](docs/plan.md) |
 | Brief del reto y criterios de evaluación | [docs/reto.md](docs/reto.md) |
 | El problema y el reencuadre a mandatos | [docs/problema.md](docs/problema.md) |
 | Diseño de los mandatos: reglas, plantillas, matriz, herramientas MCP | [docs/mandatos.md](docs/mandatos.md) |
@@ -69,8 +70,26 @@ el mismo presupuesto ni se ejecuta dos veces la misma operación.
 base. Solo el servidor (el motor de mandatos) toca los datos, así que la API automática de Supabase
 queda cerrada.
 
+## Trabajo en equipo (5 personas)
+
+- **Carriles con dueño de carpetas** (detalle en [docs/plan.md](docs/plan.md)):
+  - Motor: `src/domain/**`
+  - Datos: `src/db/**`, `src/services/**`, `src/adapters/**`, `drizzle/**`
+  - MCP: `src/mcp/**`, `src/app/api/**`, `.github/**`
+  - Interfaz: páginas de `src/app/**` y `src/components/**`
+  - Producto: `docs/**` y `README.md`
+
+  Antes de tocar la carpeta de otro carril, avisa.
+- **Contratos:** `src/domain/engine/types.ts`, `src/domain/engine/rules.ts` y
+  `src/services/contracts.ts`. Cambiarlos exige un PR con la etiqueta `contrato` y revisión de los
+  carriles que los usan.
+- **Fake:** `SERVICES=fake` (el valor por defecto) usa `src/services/fake.ts`, en memoria y con el
+  motor real. Así se trabaja sin base de datos.
+- **Flujo de git:** una rama por issue (`carril/tema`), PR pequeño con `Closes #N`, CI verde y una
+  revisión rápida. Nadie empuja directo a `main`.
+
 ## Convenciones
 
 - Idioma: docs y UI en español; código, nombres e identificadores en inglés; commits en inglés.
-- Commits en `main` al cerrar cada paso funcional, sin atribución a Claude.
-- Push solo cuando Jose lo pida.
+- Commits sin atribución a IA.
+- Interfaz: verificar con capturas a 390 y 360 px antes de dar algo por terminado.
