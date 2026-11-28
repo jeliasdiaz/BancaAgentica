@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { rulesFromTemplate } from "@/domain/engine/templates";
 import { ServiceError, type Services } from "./contracts";
+import { snapshotPrices } from "@/adapters/prices/belo-public";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "./fake";
 
 // Rent day (December 5) at 10:00, Bogotá: the rent obligation's window is open.
@@ -23,6 +24,23 @@ async function colt(accountId = DEMO_ACCOUNT_ID, bucket: "available" | "yield" =
 }
 
 describe("fake services", () => {
+  it("quotes and converts with the injected price source (live in the app)", async () => {
+    const live = { ...snapshotPrices(), source: "live" as const, fetchedAt: "2026-12-05T15:00:00.000Z" };
+    const withLive = createFakeServices({ now: () => RENT_DAY, prices: { getPrices: async () => live } });
+    const quote = await withLive.getQuote(DEMO_ACCOUNT_ID, "USDT", "COLt", "100");
+    expect(quote).toMatchObject({ source: "live", fetchedAt: live.fetchedAt });
+
+    const result = await withLive.proposeOperation(DEMO_ACCOUNT_ID, {
+      proposal: { kind: "conversion", from: "USDT", to: "COLt", amount: "100" },
+      reason: "Pasar dólares a pesos",
+      initiator: "agent",
+    });
+    expect(result.status).toBe("executed");
+    const op = await withLive.getOperation(DEMO_ACCOUNT_ID, result.operationId);
+    expect(op?.quote).toMatchObject({ source: "live", fetchedAt: live.fetchedAt });
+    expect(op?.explanation).not.toContain("precio de respaldo");
+  });
+
   it("seeds the demo account with Freelancer, balances and an active card", async () => {
     const overview = await services.getAccountOverview(DEMO_ACCOUNT_ID);
     expect(overview.mandate.template).toBe("freelancer");
