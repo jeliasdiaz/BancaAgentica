@@ -162,8 +162,12 @@ async function HomeContent() {
                     <p className="text-[15px] leading-snug font-medium text-ink">{titleOf(op, mandate.recipients)}</p>
                     <span className="num shrink-0 pt-0.5 text-xs text-ink-2">{timeOf(op.createdAt, account.timezone)}</span>
                   </div>
-                  <div className="mt-1.5">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <Tone tone={status.tone}>{status.label}</Tone>
+                    {/* Yield moves only happen in the demo (PR #76): say so wherever they show up. */}
+                    {op.kind === "yield_deposit" || op.kind === "yield_withdraw" ? (
+                      <span className="rounded-md bg-wait-tint px-1.5 py-0.5 text-xs font-semibold tracking-wide text-wait">SIMULADO</span>
+                    ) : null}
                   </div>
                   <p className="mt-2 text-sm leading-6 text-ink-2">{blocks.why}</p>
                   {op.agentReason ? (
