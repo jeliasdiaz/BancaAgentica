@@ -277,23 +277,25 @@ describe("mandato revocado", () => {
   });
 });
 
+// Regla: spread real > spread_max bloquea; spread real <= spread_max pasa. En estos tests el precio
+// (y por tanto el spread real, ≈2,22 %) no cambia: lo que se mueve es el límite spread_max.
 describe("spread: en el límite y un pelo por encima", () => {
   const exact = quoteFor("400000").spread;
   const withLimit = (limit: string, mode: EvaluationMode = "propose") =>
     run(convert("400000"), mandate({ spread_max: limit }), { quote: quoteFor("400000") }, mode);
 
-  it("spread exactamente igual a spread_max pasa", () => {
+  it("spread real exactamente igual a spread_max pasa (el precio no cambia; se mueve el límite)", () => {
     expect(withLimit(exact).code).toBe("internal_within_mandate");
   });
 
-  it("spread_max un pelo por debajo del spread real (1e-12) bloquea", () => {
+  it("el spread real queda un pelo POR ENCIMA de spread_max (límite = spread − 1e-12): bloquea", () => {
     const limit = new Decimal(exact).minus("1e-12").toFixed();
     const r = withLimit(limit);
     expect([r.verdict, r.code, r.rule]).toEqual(["blocked", "spread_too_high", 5]);
     expect(r.detail).toMatchObject({ limit, actual: exact });
   });
 
-  it("spread_max un pelo por encima (1e-12) pasa", () => {
+  it("el spread real queda un pelo POR DEBAJO de spread_max (límite = spread + 1e-12): pasa", () => {
     expect(withLimit(new Decimal(exact).plus("1e-12").toFixed()).code).toBe("internal_within_mandate");
   });
 
