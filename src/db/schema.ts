@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   check,
   index,
   integer,
@@ -51,6 +52,8 @@ export const accounts = pgTable("accounts", {
   belotag: text("belotag").notNull().unique(),
   timezone: text("timezone").notNull().default("America/Bogota"),
   baseCurrency: text("base_currency").notNull().default("COLt"),
+  /** Gastos fijos del mes en moneda base: definen la reserva (regla 7, #44). */
+  monthlyFixedExpenses: money("monthly_fixed_expenses").notNull().default("0"),
   createdAt: createdAt(),
 }).enableRLS();
 
@@ -133,6 +136,8 @@ export const operations = pgTable(
   "operations",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Orden de inserción: desempata operaciones del mismo milisegundo. */
+    seq: bigserial("seq", { mode: "number" }).notNull(),
     accountId: uuid("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),

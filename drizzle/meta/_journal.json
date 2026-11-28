@@ -15,6 +15,13 @@
       "when": 1795837659510,
       "tag": "0001_cards_subscriptions_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795900000000,
+      "tag": "0002_fixed_expenses_operation_seq",
+      "breakpoints": true
     }
   ]
 }
