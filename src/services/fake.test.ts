@@ -103,6 +103,29 @@ describe("fake services", () => {
     expect(await colt(DEMO_ACCOUNT_ID, "yield")).toBe("6100000");
   });
 
+  it("explains with explain(): figures from the record and the agent's reason", async () => {
+    const result = await services.proposeOperation(DEMO_ACCOUNT_ID, {
+      proposal: rent,
+      reason: "Arriendo de diciembre",
+      initiator: "agent",
+    });
+    expect(result.explanation).toContain("$1.800.000");
+    expect(result.explanation).toContain("Arriendo de diciembre");
+    expect(result.explanation).not.toMatch(/null|undefined/);
+  });
+
+  it("Bóveda keeps the reserve from the account's fixed expenses (#44)", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "boveda");
+    const overview = await services.getAccountOverview(DEMO_ACCOUNT_ID);
+    expect(overview.account.monthlyFixedExpenses).toBe("1900000");
+    const tooMuch = await services.proposeOperation(DEMO_ACCOUNT_ID, {
+      proposal: { kind: "yield_deposit", currency: "COLt", amount: "6100001" },
+      reason: "Excedente",
+      initiator: "agent",
+    });
+    expect(tooMuch).toMatchObject({ status: "blocked", code: "exceeds_surplus" });
+  });
+
   it("lets the agent freeze the card; only the person unfreezes it", async () => {
     const frozen = await services.freezeCard(DEMO_ACCOUNT_ID, { by: "agent", reason: "Cobro raro desde el exterior" });
     expect(frozen.status).toBe("executed");

@@ -37,7 +37,7 @@ Todo término del mandato tiene número. Nada lo decide el modelo.
 |---|---|---|---|
 | Para quién | Cobra en USDT, gasta en pesos | Gasto diario con topes bajos | Máxima seguridad |
 | Alcance | Convertir, pagar obligaciones, mover excedente a rendimientos | Convertir y pagar | Convertir y rendimientos; pagos solo con aprobación |
-| Salidas automáticas | Obligaciones a destinatarios conocidos, hasta 2 M COP | Hasta 300 mil COP por día | Ninguna |
+| Salidas automáticas | El arriendo hasta 1,9 M sin preguntar; otros pagos a conocidos, hasta 500 mil por operación y por día | Hasta 300 mil COP por día | Ninguna |
 | Destinatario nuevo | `bloquear` | `bloquear` | `bloquear` |
 | Spread máximo | 3 % | 2,5 % | 3 % |
 | Excedente a rendimientos | `auto` sobre una reserva de 30 días | Fuera de alcance | `auto` sobre una reserva de 30 días |

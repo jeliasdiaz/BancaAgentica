@@ -20,15 +20,8 @@ import {
   type TemplateId,
 } from "@/domain/engine/rules";
 import { rulesFromTemplate } from "@/domain/engine/templates";
-import {
-  Decimal,
-  dec,
-  formatAmount,
-  isDecimalString,
-  isPositiveAmount,
-  toAmount,
-  type Amount,
-} from "@/domain/money";
+import { explain } from "@/domain/explain";
+import { Decimal, dec, isPositiveAmount, toAmount, type Amount } from "@/domain/money";
 import { buildQuote, parsePriceList, toBase, type Quote } from "@/domain/quote";
 import { localDayRange, localMonthRange } from "@/domain/time";
 import {
@@ -122,7 +115,6 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       const to = normalizeBelotag(String(op.params.to));
       toRecipient[to] = toAmount(dec(toRecipient[to] ?? "0").plus(op.amountBase ?? "0"));
     }
-    const rules = currentMandate(state).rules;
     return {
       now: at,
       timezone,
@@ -133,7 +125,8 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       outboundThisMonth: sumBase(thisMonth),
       outboundToRecipientThisMonth: toRecipient,
       quote,
-      monthlyFixedExpenses: toAmount(rules.obligations.reduce((acc, ob) => acc.plus(ob.max_amount), dec(0))),
+      // The reserve comes from the person's fixed expenses, not from the mandate's obligations (#44, #46).
+      monthlyFixedExpenses: state.account.monthlyFixedExpenses,
     };
   }
 
@@ -264,13 +257,13 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       verdict: op.verdict,
       code: op.verdictCode,
       detail: op.verdictDetail ?? {},
-      explanation: provisionalExplanation(op),
+      explanation: explanationOf(state, op),
       nextStep: nextStepFor(op, state.account.timezone),
     };
   }
 
-  function recordOf(op: StoredOperation): OperationRecord {
-    return { ...op, explanation: provisionalExplanation(op) };
+  function recordOf(state: AccountState, op: StoredOperation): OperationRecord {
+    return { ...op, explanation: explanationOf(state, op) };
   }
 
   function mandateView(state: AccountState): MandateView {
@@ -301,8 +294,10 @@ export function createFakeServices(options: FakeOptions = {}): Services {
         mandate: mandateView(state),
         pendingApprovals: newestFirst(state)
           .filter((op) => op.status === "pending_approval")
-          .map(recordOf),
-        recentActivity: newestFirst(state).slice(0, RECENT_ACTIVITY).map(recordOf),
+          .map((op) => recordOf(state, op)),
+        recentActivity: newestFirst(state)
+          .slice(0, RECENT_ACTIVITY)
+          .map((op) => recordOf(state, op)),
       };
     },
 
@@ -316,14 +311,14 @@ export function createFakeServices(options: FakeOptions = {}): Services {
       return newestFirst(state)
         .filter((op) => !filter.status || op.status === filter.status)
         .slice(0, filter.limit ?? 50)
-        .map(recordOf);
+        .map((op) => recordOf(state, op));
     },
 
     async getOperation(accountId, operationId) {
       const state = stateOf(accountId);
       expireDue(state, clock());
       const op = state.operations.find((item) => item.id === operationId);
-      return op ? recordOf(op) : null;
+      return op ? recordOf(state, op) : null;
     },
 
     async getQuote(accountId, from, to, amount) {
@@ -640,6 +635,8 @@ function seed(accountId: string, template: TemplateId, at: Date): AccountState {
       belotag: accountId === DEMO_ACCOUNT_ID ? "demo" : `demo-${accountId.slice(0, 8)}`,
       timezone: "America/Bogota",
       baseCurrency: "COLt",
+      // Fixed expenses of the person (rent): with 30 days of reserve, $1.900.000 stays liquid.
+      monthlyFixedExpenses: "1900000",
     },
     balances: new Map([
       [balanceKey("COLt", "available"), dec("8000000")],
@@ -717,55 +714,27 @@ function iso(date: Date): string {
   return date.toISOString();
 }
 
-function money(amount: unknown, currency: unknown): string {
-  const value = String(amount);
-  return isDecimalString(value) ? formatAmount(value, String(currency)) : `${value} ${String(currency)}`;
+function asText(value: unknown): string | undefined {
+  return value === undefined || value === null ? undefined : String(value);
 }
 
-function describe(op: StoredOperation): string {
-  const p = op.params;
-  switch (op.kind) {
-    case "payment":
-      return `Pago de ${money(p.amount, p.currency)} a @${normalizeBelotag(String(p.to))}`;
-    case "conversion":
-      return `Conversión de ${money(p.amount, p.from)} a ${String(p.to)}`;
-    case "yield_deposit":
-      return `Mover ${money(p.amount, p.currency)} a rendimientos`;
-    case "yield_withdraw":
-      return `Sacar ${money(p.amount, p.currency)} de rendimientos`;
-    case "mandate_change":
-      return "Cambio de mandato";
-    case "income":
-      return `Cobro recibido: ${money(p.amount, p.currency)} de ${String(p.from)}`;
-    case "card_charge":
-      return `Cobro con tarjeta de ${money(p.amount, p.currency)} en ${String(p.merchant)}`;
-    case "card_freeze":
-      return "Congelar la tarjeta";
-    case "card_unfreeze":
-      return "Descongelar la tarjeta";
-    default:
-      return op.kind;
-  }
-}
-
-// PROVISIONAL: issue #21 (explain()) replaces this with the four blocks of docs/arquitectura.md §9.
-function provisionalExplanation(op: StoredOperation): string {
-  const what = describe(op);
-  const rule = op.verdictCode ? ` (${op.verdictCode})` : "";
-  switch (op.status) {
-    case "executed":
-      return op.verdict === "needs_approval" ? `${what}: lo aprobaste y quedó hecho.` : `${what}: hecho${rule}.`;
-    case "pending_approval":
-      return `${what}: espera tu aprobación${rule}.`;
-    case "blocked":
-      return `${what}: bloqueado${rule}.`;
-    case "rejected":
-      return `${what}: rechazado.`;
-    case "expired":
-      return `${what}: la aprobación venció sin respuesta.`;
-    default:
-      return `${what}: ${op.status}.`;
-  }
+/** Plain-language explanation from the record only (explain(), docs/arquitectura.md §9). */
+function explanationOf(state: AccountState, op: StoredOperation): string {
+  return explain({
+    kind: op.kind,
+    status: op.status === "executing" ? "executed" : op.status,
+    params: op.params,
+    amountBase: op.amountBase,
+    agentReason: op.agentReason,
+    verdict: op.verdict,
+    verdictCode: op.verdictCode,
+    verdictDetail: op.verdictDetail,
+    quote: op.quote,
+    result: op.result ? { amountOut: asText(op.result.amountOut), cost: asText(op.result.cost) } : null,
+    mandateTemplate: state.mandates.find((m) => m.version === op.mandateVersion)?.template ?? null,
+    baseCurrency: state.account.baseCurrency,
+    timezone: state.account.timezone,
+  }).text;
 }
 
 function nextStepFor(op: StoredOperation, timezone: string): string | null {

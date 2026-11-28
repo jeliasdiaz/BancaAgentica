@@ -149,7 +149,10 @@ export type EvaluationContext = {
   outboundToRecipientThisMonth?: Record<string, Amount>;
   /** Cotización ya pedida, obligatoria si la propuesta es una conversión. */
   quote?: Quote;
-  /** Suma de obligaciones del mes, en moneda base. Define la reserva. */
+  /**
+   * Gastos fijos mensuales de la persona/cuenta, en moneda base. Define la reserva.
+   * No se calcula con las obligaciones del mandato: lo entrega quien arma el contexto.
+   */
   monthlyFixedExpenses: Amount;
 };
 

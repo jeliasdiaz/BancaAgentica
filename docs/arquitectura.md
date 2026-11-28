@@ -129,7 +129,7 @@ evaluate({
     outboundThisMonth,    // ídem, mes local
     outboundToRecipientThisMonth, // ídem, por destinatario: una obligación sale sola una vez al mes
     quote,                // si la operación convierte (la del mismo par y monto)
-    monthlyFixedExpenses, // suma de obligaciones; define la reserva
+    monthlyFixedExpenses, // gastos fijos de la cuenta (no las obligaciones del mandato); define la reserva
   },
   mode,      // 'propose' o 'approved' (revalidación al aprobar)
 }) // → { verdict, code, rule, detail }
@@ -203,7 +203,7 @@ salidas `executed`; las pendientes se revalidan al aprobarse.
 ```json
 {
   "scope": ["conversion", "payment", "yield_deposit", "yield_withdraw"],
-  "auto_limit": { "outbound_per_operation": "2000000", "outbound_per_day": "2000000" },
+  "auto_limit": { "outbound_per_operation": "500000", "outbound_per_day": "500000" },
   "hard_limit": { "outbound_per_month": "6000000" },
   "obligations": [
     { "recipient": "casero", "max_amount": "1900000", "day_of_month": 5, "window_days": 3 }
