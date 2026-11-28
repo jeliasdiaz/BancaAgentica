@@ -41,14 +41,18 @@ debe mostrar al menos una operación completa con su regla y su explicación.
 | Capa | Elección | Por qué |
 |---|---|---|
 | App (interfaz + servidor) | Next.js (App Router) en Vercel | Lo que Jose domina; en el plan gratis una función corre hasta 5 min |
-| Base de datos | Postgres en Neon | Gratis y despierta sola tras inactividad. Supabase quedó fuera: cuota gratis llena y los proyectos gratis se pausan a la semana sin uso |
-| Acceso a datos | Drizzle ORM | SQL tipado, transacciones reales, y el código no depende de dónde viva Postgres |
+| Base de datos | Postgres en Supabase, en la cuenta de otro miembro del equipo | El equipo ya lo conoce y trae tiempo real para las aprobaciones. Cuidado: el plan gratis pausa el proyecto tras ~1 semana con poca actividad; una consulta diaria programada lo mantiene despierto |
+| Acceso a datos | Drizzle ORM con conexión Postgres directa (pooler de Supabase) | SQL tipado y transacciones reales. `supabase-js` no se usa para mover plata porque no hace transacciones de varios pasos |
 | Precios | `api.belo.app/public/price` (real) | Con caché y una foto de respaldo en el repo |
 | LLM | Pendiente | No hay llave de API de Anthropic |
 
 **Dinero en la base:** toda operación se registra dentro de una transacción con la fila del mandato
 bloqueada (`SELECT … FOR UPDATE`) y con una clave única de idempotencia. Así nunca se gasta dos veces
 el mismo presupuesto ni se ejecuta dos veces la misma operación.
+
+**Una sola puerta a la plata:** RLS activo en todas las tablas y el navegador nunca escribe en la
+base. Solo el servidor (el motor de mandatos) toca los datos, así que la API automática de Supabase
+queda cerrada.
 
 ## Convenciones
 
