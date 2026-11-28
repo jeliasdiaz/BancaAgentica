@@ -16,9 +16,10 @@ export type ActionResult = {
   explanation: string;
 };
 
-export type ActionState = { error: string | null; done: string | null; result?: ActionResult | null };
+/** `results`: what the engine decided, in order (the simulator can produce more than one). */
+export type ActionState = { error: string | null; done: string | null; results?: ActionResult[] };
 
-export const IDLE: ActionState = { error: null, done: null, result: null };
+export const IDLE: ActionState = { error: null, done: null, results: [] };
 
 type Variant = "primary" | "secondary" | "danger";
 
@@ -71,7 +72,7 @@ export function ActionForm({
           </p>
         ) : null}
         {state.done ? <p className="mt-2 text-sm text-accent">{state.done}</p> : null}
-        {state.result ? <ResultCard result={state.result} /> : null}
+        {state.results?.map((r) => <ResultCard key={r.operationId} result={r} />)}
       </div>
     </form>
   );

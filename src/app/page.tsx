@@ -177,27 +177,6 @@ async function HomeContent() {
           </ul>
         )}
       </section>
-
-      {/* TODO Eliud: decide the final navigation (tab bar or this list) once the three pages settle. */}
-      <nav aria-label="Más" className="mt-10">
-        <ul className="rounded-2xl border border-line bg-surface">
-          {[
-            { href: "/mandato", label: "Tu mandato", hint: "Reglas, destinatarios, revocar" },
-            { href: "/simulador", label: "Simulador", hint: "Probar órdenes y cobros" },
-            { href: "/conectar", label: "Conectar un agente", hint: "Llaves para Claude" },
-          ].map((item) => (
-            <li key={item.href} className="border-b border-line last:border-b-0">
-              <Link href={item.href} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline transition-colors hover:bg-paper">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium">{item.label}</span>
-                  <span className="block text-sm text-ink-2">{item.hint}</span>
-                </span>
-                <ChevronRight className="text-ink-2" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </>
   );
 }

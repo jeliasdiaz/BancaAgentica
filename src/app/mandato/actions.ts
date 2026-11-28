@@ -12,11 +12,12 @@ import { getServices } from "@/services";
 const TEMPLATE_IDS: TemplateId[] = ["freelancer", "escudo", "boveda"];
 const BELOTAG_RE = /^[a-z0-9_-]{2,30}$/;
 
-const fail = (error: string): ActionState => ({ error, done: null, result: null });
-const ok = (done: string): ActionState => ({ error: null, done, result: null });
+const fail = (error: string): ActionState => ({ error, done: null, results: [] });
+const ok = (done: string): ActionState => ({ error: null, done, results: [] });
 
 function refresh() {
   revalidatePath("/mandato");
+  revalidatePath("/simulador");
   revalidatePath("/");
 }
 

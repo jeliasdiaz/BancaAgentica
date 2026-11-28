@@ -12,6 +12,32 @@ import { getServices } from "@/services";
 
 export const metadata: Metadata = { title: "Conectar un agente · Mandatos para Belo" };
 
+// The MCP tools of src/mcp/tools.ts, in the person's words. Keep in sync when the MCP lane adds tools
+// (estimate_yield arrives with PR #76; mandate changes and subscriptions with their contract PRs).
+const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; items: string[] }[] = [
+  {
+    title: "Puede ver",
+    tone: "quiet",
+    items: ["Tu mandato y sus límites", "Tus saldos", "Cotizaciones para convertir", "Tus operaciones y su explicación"],
+  },
+  {
+    title: "Puede proponer",
+    tone: "wait",
+    items: [
+      "Pagar a alguien de tu lista",
+      "Convertir entre monedas",
+      "Mover a rendimientos (simulado en la demo)",
+      "Tu mandato decide: sale solo, te pregunta o lo frena",
+    ],
+  },
+  { title: "Puede frenar", tone: "done", items: ["Congelar tu tarjeta si ve un cobro raro"] },
+  {
+    title: "Nunca puede",
+    tone: "stop",
+    items: ["Aprobar por ti", "Agregar destinatarios", "Descongelar la tarjeta", "Pasar del tope del mes"],
+  },
+];
+
 export default function ConnectPage() {
   return (
     <PageShell
@@ -100,7 +126,31 @@ async function ConnectContent() {
             </li>
           </ol>
         </Sheet>
-        {/* TODO Eliud: short "qué puede hacer tu agente" list from the MCP tools (docs/mandatos.md). */}
+      </section>
+
+      <section className="mt-10">
+        <SectionTitle>Qué puede hacer tu agente</SectionTitle>
+        <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
+          Con la llave, tu agente usa estas herramientas. Lo que mueve plata siempre pasa por tu mandato.
+        </p>
+        <Sheet>
+          <dl className="divide-y divide-line">
+            {CAPABILITIES.map((group) => (
+              <div key={group.title} className="px-4 py-3.5">
+                <dt className="flex items-center gap-2 text-[15px] font-medium text-ink">
+                  <Tone tone={group.tone}>{group.title}</Tone>
+                </dt>
+                <dd className="mt-2">
+                  <ul className="grid gap-1 text-sm leading-6 text-ink-2">
+                    {group.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Sheet>
       </section>
     </>
   );

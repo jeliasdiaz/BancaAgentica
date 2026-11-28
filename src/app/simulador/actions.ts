@@ -10,7 +10,7 @@ import { ORDERS, EVENTS, type EventId, type OrderId } from "./scenarios";
 // The simulator plays the agent and the outside world on the visitor's own demo account.
 // Every operation goes through the real engine (proposeOperation, recordIncome, cardCharge).
 
-const fail = (error: string): ActionState => ({ error, done: null, result: null });
+const fail = (error: string): ActionState => ({ error, done: null, results: [] });
 
 function refresh() {
   revalidatePath("/simulador");
@@ -42,7 +42,7 @@ export async function runOrder(_prev: ActionState, formData: FormData): Promise<
     }
     const result = await services.proposeOperation(accountId, { proposal, reason: order.reason, initiator: "simulator" });
     refresh();
-    return { error: null, done: null, result: toResult(result) };
+    return { error: null, done: null, results: [toResult(result)] };
   });
 }
 
@@ -53,10 +53,20 @@ export async function runEvent(_prev: ActionState, formData: FormData): Promise<
 
   return withOwnAccount(async (accountId) => {
     const services = getServices();
-    const result =
-      event.type === "income" ? await services.recordIncome(accountId, event.input) : await services.cardCharge(accountId, event.input);
+    if (event.type === "income") {
+      const result = await services.recordIncome(accountId, event.input);
+      refresh();
+      return { error: null, done: null, results: [toResult(result)] };
+    }
+    const charge = await services.cardCharge(accountId, event.input);
+    const results = [toResult(charge)];
+    // The simulator also plays the agent: it sees the odd charge and pulls the brake (freeze_card).
+    // If the card was already frozen the charge came back blocked and there is nothing to freeze.
+    if (event.agentFreezes && charge.status !== "blocked") {
+      results.push(toResult(await services.freezeCard(accountId, { by: "agent", reason: event.agentFreezes })));
+    }
     refresh();
-    return { error: null, done: null, result: toResult(result) };
+    return { error: null, done: null, results };
   });
 }
 
@@ -64,6 +74,6 @@ export async function resetDemo(): Promise<ActionState> {
   return withOwnAccount(async (accountId) => {
     await getServices().resetDemoAccount(accountId);
     refresh();
-    return { error: null, done: "Tu cuenta de demo volvió al inicio.", result: null };
+    return { error: null, done: "Tu cuenta de demo volvió al inicio.", results: [] };
   });
 }

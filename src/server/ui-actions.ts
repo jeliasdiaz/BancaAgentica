@@ -16,11 +16,11 @@ export const SHARED_ACCOUNT_ERROR =
  */
 export async function withOwnAccount(fn: (accountId: string) => Promise<ActionState>): Promise<ActionState> {
   const { accountId, shared } = await currentAccount();
-  if (shared) return { error: SHARED_ACCOUNT_ERROR, done: null, result: null };
+  if (shared) return { error: SHARED_ACCOUNT_ERROR, done: null, results: [] };
   try {
     return await fn(accountId);
   } catch (error) {
-    if (error instanceof ServiceError) return { error: error.message, done: null, result: null };
+    if (error instanceof ServiceError) return { error: error.message, done: null, results: [] };
     throw error;
   }
 }

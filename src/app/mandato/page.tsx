@@ -4,15 +4,18 @@ import { addRecipient, chooseTemplate, removeRecipient, revokeMandate } from "@/
 import { ActionForm } from "@/components/action-form";
 import { OwnDemoNotice } from "@/components/demo-account";
 import { PageShell, Sheet } from "@/components/page-shell";
-import { SectionTitle, Skeleton, Tone } from "@/components/ui";
-import { TEMPLATES } from "@/domain/engine/templates";
-import { describeRules } from "@/lib/mandate-rules";
+import { ChevronRight, SectionTitle, Skeleton, Tone } from "@/components/ui";
+import { rulesFromTemplate, TEMPLATES } from "@/domain/engine/templates";
+import { describeRules, diffRules, type RuleChange } from "@/lib/mandate-rules";
 import { timeOf } from "@/lib/present";
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
 // /mandato (docs/arquitectura.md §8): the template and its rules in plain language, the allowed
 // recipients and the expiry. The person changes the template, edits recipients or revokes everything.
+
+// Any fixed date: the preview compares rules, and the expiry is not one of the lines it shows.
+const RULES_DATE = new Date(0);
 
 export const metadata: Metadata = { title: "Tu mandato · Mandatos para Belo" };
 
@@ -142,6 +145,7 @@ async function MandateContent() {
                     {current ? <span className="text-sm text-accent">La que tienes</span> : null}
                   </div>
                   <p className="mt-1 text-sm leading-6 text-ink-2">{t.summary}</p>
+                  {current ? null : <ChangePreview changes={diffRules(mandate.rules, rulesFromTemplate(t.id, RULES_DATE), account.baseCurrency)} />}
                   {current || shared ? null : (
                     <ActionForm
                       action={chooseTemplate}
@@ -156,12 +160,10 @@ async function MandateContent() {
             );
           })}
         </ul>
-        {/* TODO Eliud: show "antes y después" in plain language before confirming a template change
-            (docs/arquitectura.md §6 D), reusing describeRules() on both rule sets. */}
       </section>
 
-      {/* TODO Eliud: historial de versiones. The contract (src/services/contracts.ts) has no method to
-          list past mandate versions yet: it needs a `contrato` PR with the MCP lane. */}
+      {/* TODO (needs contract): historial de versiones. src/services/contracts.ts has no method to list
+          past mandate versions yet: it needs a `contrato` PR with the MCP lane. */}
 
       {revoked || shared ? null : (
         <section className="mt-12">
@@ -178,6 +180,34 @@ async function MandateContent() {
         </section>
       )}
     </>
+  );
+}
+
+/** "Antes y después" of switching to this template, in plain language (docs/arquitectura.md §6 D). */
+function ChangePreview({ changes }: { changes: RuleChange[] }) {
+  if (changes.length === 0) return null;
+  return (
+    <details className="group mt-3 rounded-xl border border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium text-ink">
+        Qué cambia ({changes.length})
+        <ChevronRight className="rotate-90 text-ink-2 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
+      </summary>
+      <dl className="divide-y divide-line border-t border-line">
+        {changes.map((c) => (
+          <div key={c.label} className="px-3 py-3">
+            <dt className="text-sm font-medium text-ink">{c.label}</dt>
+            <dd className="num mt-1 grid gap-1 text-sm leading-6">
+              <span className="text-ink-2">
+                <span className="font-medium">Antes:</span> {c.before}
+              </span>
+              <span className="text-ink">
+                <span className="font-medium">Después:</span> {c.after}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 

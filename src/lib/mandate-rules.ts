@@ -70,6 +70,19 @@ export function describeRules(rules: MandateRules, baseCurrency: string): RuleLi
   return lines;
 }
 
+export type RuleChange = { label: string; before: string; after: string };
+
+/** The lines that change from one rule set to another: the "antes y después" of a template change. */
+export function diffRules(before: MandateRules, after: MandateRules, baseCurrency: string): RuleChange[] {
+  const a = describeRules(before, baseCurrency);
+  const b = describeRules(after, baseCurrency);
+  const labels = [...new Set([...a.map((l) => l.label), ...b.map((l) => l.label)])];
+  const value = (lines: RuleLine[], label: string) => lines.find((l) => l.label === label)?.value ?? "Nada.";
+  return labels
+    .map((label) => ({ label, before: value(a, label), after: value(b, label) }))
+    .filter((c) => c.before !== c.after);
+}
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
