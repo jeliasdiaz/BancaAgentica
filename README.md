@@ -15,7 +15,7 @@ La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arqui
 |---|---|
 | 1. Motor, plantillas y matriz en tests | Listo: `src/domain/engine/` |
 | 2. Esquema Drizzle y migración en Supabase | Listo (falta la semilla de demo): `src/db/`, `drizzle/` |
-| 3. `operations.propose()` con Belo simulado y precios | Listo en memoria (`SERVICES=fake`): `src/services/`; falta la versión con base de datos (#9) |
+| 3. `operations.propose()` con Belo simulado y precios | Listo: `src/services/` en memoria (`SERVICES=fake`) y con Postgres (`SERVICES=db`, #9), con precios en vivo de Belo |
 | 4. Servidor MCP | Listo: `src/mcp/`, `/api/mcp` y `/api/mcp/<token>`, con las 9 herramientas del núcleo (faltan las de suscripciones y cambiar el mandato) |
 | 5. Interfaz móvil: pendientes y aprobar | Pendiente |
 | 6. Deploy en Vercel y conexión desde Claude.ai | Listo: https://banca-agentica.vercel.app, conectado desde Claude.ai |
@@ -39,8 +39,8 @@ npm run dev                  # http://localhost:3000
 | `DATABASE_URL_MIGRATIONS` | Pooler en modo sesión (puerto 5432): migraciones |
 | `SESSION_SECRET` | Firmar la cookie de la demo |
 | `CRON_SECRET` | Proteger la ruta del cron |
-| `SERVICES` | `fake` (por defecto, en memoria) o `db` (Postgres, cuando exista: #9) |
-| `MCP_DEMO_TOKEN` | Token fijo (24 caracteres o más) para conectar un agente a la cuenta demo mientras llega `/conectar` (#27). Solo funciona con `SERVICES=fake` |
+| `SERVICES` | `fake` (por defecto, en memoria: una copia por instancia) o `db` (Postgres: la misma cuenta en todas las instancias; es lo que va en Vercel) |
+| `MCP_DEMO_TOKEN` | Token fijo (24 caracteres o más) para conectar un agente a la cuenta demo compartida, como el conector de Claude.ai de la demo. Funciona con `fake` y con `db` |
 | `MCP_PROPOSALS_PER_MINUTE` | Tope de propuestas por minuto por agente (por defecto 10). Congelar la tarjeta no cuenta |
 
 ## Conectar un agente por MCP
@@ -70,8 +70,8 @@ de una cookie firmada con `SESSION_SECRET` (`bm_session`), nunca del cuerpo de l
 | `DELETE /api/connections/<id>` | Desconecta un agente: su token deja de servir al instante |
 
 En páginas y server actions, `currentAccount()` (`src/server/current-account.ts`) devuelve la misma cuenta.
-Mientras `SERVICES=fake`, cada instancia de Vercel guarda sus cuentas en memoria: una cuenta propia puede
-desaparecer en un arranque en frío y el navegador vuelve a la compartida. Con Postgres (#9) eso se acaba.
+Con `SERVICES=fake`, cada instancia de Vercel guarda sus cuentas en memoria: una cuenta propia puede
+desaparecer en un arranque en frío y el navegador vuelve a la compartida. Con `SERVICES=db` eso no pasa.
 
 El token en la URL puede quedar en los registros del servidor. Para la demo, con datos ficticios, sirve; en
 producción iría OAuth con la identidad de Belo.
