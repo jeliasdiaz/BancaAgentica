@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "@/services/fake";
 import {
+  normalizeKey,
   ownerKey,
   readSession,
   resolveAccount,
@@ -72,6 +73,15 @@ describe("demo session cookie", () => {
     // An owner cookie past its age.
     const old = signOwnerSession(KEY, SECRET, Date.now() - (SESSION_MAX_AGE_SECONDS + 60) * 1000);
     expect(await resolveAccount(services, old, SECRET, KEY)).toEqual(LOOK_ONLY);
+  });
+
+  it("finds the key in what people paste: spaces, quotes, the label or the whole link", () => {
+    const link = `https://banca-agentica.vercel.app/entrar#${KEY}`;
+    for (const pasted of [`${KEY} `, `  ${KEY}\n`, `"${KEY}"`, `OWNER_KEY: ${KEY} `, `OWNER_KEY=${KEY}`, link, `OWNER_KEY: ${KEY} \nLink: ${link}`]) {
+      expect(normalizeKey(pasted)).toBe(KEY);
+      expect(ownerKey({ OWNER_KEY: pasted })).toBe(KEY);
+    }
+    expect(normalizeKey(`${KEY}x`)).not.toBe(KEY);
   });
 
   it("fails closed: without OWNER_KEY, or with a short one, nobody decides on the shared account", async () => {

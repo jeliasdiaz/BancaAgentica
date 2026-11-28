@@ -116,6 +116,12 @@ describe("owner of the shared demo account", () => {
     }
   });
 
+  it("accepts the key with spaces or as the whole link, and explains a wrong one", async () => {
+    for (const pasted of [`${KEY} `, `https://demo.example/entrar#${KEY}`]) expect((await enter(pasted)).status).toBe(200);
+    expect((await (await enter(KEY.slice(0, -2))).json()).message).toContain(`tiene ${KEY.length} caracteres`);
+    expect((await (await enter(KEY.replace(/.$/, "x"))).json()).message).toContain("falta Redeploy");
+  });
+
   it("caps the attempts, and says so when OWNER_KEY is missing", async () => {
     api = createDemoApi(services, { secret: () => SECRET, limiter: createRateLimiter({ limit: 2 }), ownerKey: () => KEY });
     expect([(await enter("a")).status, (await enter("b")).status, (await enter(KEY)).status]).toEqual([403, 403, 429]);
