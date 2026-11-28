@@ -29,10 +29,24 @@ export function sessionSecret(env: Env = process.env): string {
   return DEV_SECRET;
 }
 
+/**
+ * The key inside what people really paste, in Vercel or in the form: with spaces or quotes around,
+ * with the "OWNER_KEY:" label, or the whole /entrar#key link.
+ */
+export function normalizeKey(value: string): string {
+  const text = value.trim();
+  return text
+    .slice(text.lastIndexOf("#") + 1)
+    .trim()
+    .replace(/^OWNER_KEY\s*[:=]\s*/i, "")
+    .replace(/^(["'`])(.*)\1$/, "$2")
+    .trim();
+}
+
 /** OWNER_KEY (24 characters or more); null when missing or short, and then nobody is the owner. */
 export function ownerKey(env: Env = process.env): string | null {
-  const key = env.OWNER_KEY;
-  return key && key.length >= MIN_OWNER_KEY_LENGTH ? key : null;
+  const key = normalizeKey(env.OWNER_KEY ?? "");
+  return key.length >= MIN_OWNER_KEY_LENGTH ? key : null;
 }
 
 function mac(payload: string, secret: string): string {
