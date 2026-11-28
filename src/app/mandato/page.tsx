@@ -151,7 +151,7 @@ async function MandateContent() {
                     <ActionForm
                       action={chooseTemplate}
                       fields={{ template: t.id }}
-                      label={`Usar ${t.name}`}
+                      label={`Usar «${t.name}»`}
                       pendingLabel="Cambiando…"
                       className="mt-3"
                     />

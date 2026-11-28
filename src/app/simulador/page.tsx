@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { chooseTemplate } from "@/app/mandato/actions";
 import { resetDemo, runEvent, runOrder } from "@/app/simulador/actions";
-import { EVENTS, expectationFor, ORDERS, YIELD_NOTE } from "@/app/simulador/scenarios";
+import { EVENTS, expectationFor, levelName, ORDERS, YIELD_NOTE } from "@/app/simulador/scenarios";
 import { ActionForm } from "@/components/action-form";
 import { OwnDemoNotice } from "@/components/demo-account";
 import { PageShell, Sheet } from "@/components/page-shell";
@@ -52,14 +52,14 @@ async function SimulatorContent() {
             Ver las reglas
           </Link>
         </p>
-        <div role="group" aria-label="Plantilla" className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label="Plantilla" className="grid gap-2 sm:grid-cols-3">
           {Object.values(TEMPLATES).map((t) => {
             const current = t.id === mandate.template && !revoked;
             return current || readOnly ? (
               <span
                 key={t.id}
                 aria-current={current ? "true" : undefined}
-                className={`inline-flex h-11 items-center justify-center rounded-xl text-[15px] ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-center text-[15px] leading-snug ${
                   current ? "bg-ink font-semibold text-paper" : "border border-line text-ink-2"
                 }`}
               >
@@ -97,7 +97,7 @@ async function SimulatorContent() {
                   </div>
                   <h3 className="num mt-0.5 text-[15px] leading-snug font-semibold text-ink">{order.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-2">
-                    <span className="font-medium text-ink">Qué esperar con {TEMPLATES[mandate.template].name}: </span>
+                    <span className="font-medium text-ink">Qué esperar con {levelName(mandate.template)}: </span>
                     {expected.text}
                   </p>
                   {order.simulated ? <p className="mt-1 text-sm leading-6 text-ink-2">{YIELD_NOTE}</p> : null}
