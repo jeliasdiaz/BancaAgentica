@@ -1,0 +1,104 @@
+# Pitch, demo y video · borrador
+
+Borrador para el carril de Producto (Eduardo), issues #17, #31, #39 y #40. Sale de
+[propuesta.md](propuesta.md) §1-12 y del estado de `main` del sábado 28 por la tarde. Todo se puede
+cambiar; lo marcado **DECIDIR** necesita al equipo.
+
+## 1. Pitch en 7 minutos (guía de Jorge Santos)
+
+Sigue los 7 elementos de la guía que compartió Jose. Una sola historia de punta a punta: **Camila,
+diseñadora freelance en Barranquilla que cobra en USDT y paga en pesos** (persona ficticia; si sale la
+entrevista del #19, se cambia por el caso real).
+
+| Tiempo | Elemento | Qué se dice | Diapositiva |
+|---|---|---|---|
+| 0:00-1:00 | **1. Necesidad** | "Nos dimos cuenta de que..." Camila cobra en USDT, paga arriendo y servicios en pesos y aparta lo de impuestos: tareas repetitivas que hace tarde y perdiendo plata. Un agente de IA ya podría hacerlas, pero nadie le entrega la billetera a algo que no entiende ni puede frenar. De la historia al problema: **DATO** con contexto (cuántos freelancers en LatAm cobran en otra moneda; cuánto pierden por convertir tarde). | Camila y su mes en plata |
+| 1:00-2:00 | **2. Solución** | El **portero**: entre su agente (cualquiera, el que ya usa) y su Belo. Revisa cada encargo contra el mandato que firmó y responde: lo deja pasar, le pregunta o lo frena. Como los permisos de una app, pero para la plata. Tres plantillas para no empezar de cero. | Agente → portero → Belo; las tres plantillas |
+| 2:00-4:00 | **Demo** | La matriz en vivo (§2), contada como el mes de Camila: el arriendo, la factura con trampa, su plata que rinde, el cobro raro. | La matriz 3×3 |
+| 4:00-4:45 | **3. Impacto y propuesta de valor** | Antes: lo hace a mano o le entrega todo a un bot sin frenos. Después: delega lo repetitivo y decide solo lo importante, desde el celular, con cada movimiento explicado con cifras. Valor: **confianza para delegar**, no "otro bot". Innovación: el agente propone y el código decide; la defensa contra instrucciones escondidas es estructural ("no adivinamos si un texto es malicioso, hacemos que no importe"). | Antes / después y reglas de oro |
+| 4:45-5:30 | **4. Mercado y competencia** | Quién paga y quién usa: Belo (paga) y sus usuarios que conectan agentes (usan). TAM/SAM/SOM: **DATO** (usuarios de Belo y de agentes de IA en LatAm). Competencia en un diagrama de 2 ejes (control humano × cualquier agente): bots financieros cerrados, apps de presupuesto, y lo que están preparando Visa y Mastercard para pagos con agentes. | Diagrama de competencia |
+| 5:30-6:00 | **5. Equipo** | Roles, no organigrama: motor y dominio, datos, MCP, interfaz, producto. Lo que nos falta: alguien legal/regulatorio y un aliado de seguridad. | Roles + lo que falta |
+| 6:00-6:40 | **6. Modelo de negocio** | B2B2C: Belo abre su MCP a cualquier agente y los mandatos son la capa de permisos; se conecta cambiando un adaptador. Ingreso: **DECIDIR** (licencia a Belo, o un costo por operación aprobada). Escala: el mismo motor sirve a otras billeteras. | Cómo capturamos valor |
+| 6:40-7:00 | **7. Llamado a la acción** | A Belo: un piloto con su MCP real y feedback del jurado sobre qué le falta para producto. Cierre: "Traemos el agente que ya usas; lo que construimos es lo que lo vuelve confiable." | Frase + repo + QR |
+
+**Consejos de la guía aplicados:** una sola historia; ensayar con cronómetro; plan A (demo en vivo), B
+(simulador sin LLM) y C (video); preparar objeciones (abajo); si no sabemos algo: "lo vamos a
+estudiar".
+
+**Objeciones probables:**
+- *"¿Y si el agente miente en el motivo?"* El motivo se muestra como del agente; las cifras y la regla
+  salen del registro, no del modelo.
+- *"¿Esto funciona con Belo real?"* Probamos el MCP real de Belo en solo lectura (saldos, tasas,
+  redes); el motor habla con Belo por un adaptador y hoy corre con datos simulados, como permite el reto.
+- *"¿Qué pasa si se cae el motor?"* Nada se mueve sin veredicto: si no hay respuesta, no hay operación.
+
+**DATOS:** las cifras marcadas **DATO** se buscan y se citan con fuente antes del domingo; si no se
+verifican, no se dicen como cifra.
+
+## 2. Guion de la demo, escena por escena
+
+Mismo encargo del agente contra las tres plantillas. Cada escena termina mostrando la explicación de
+`explain()` en pantalla.
+
+1. **Conexión (15 s).** Un Claude real se conecta a `/api/mcp/<token>` desde `/conectar` y pregunta
+   qué tiene permitido (`get_mandate`).
+2. **El arriendo (30 s).** "Paga el arriendo de diciembre, 1,8 M a @casero."
+   Freelancer: automático y explicado. Escudo: pide aprobación; la tarjeta llega al celular
+   (`/aprobar/[id]`) y se aprueba en vivo; la explicación dice "lo aprobaste tú".
+   - **OJO:** el arriendo solo sale automático del 2 al 8 de cada mes. El domingo 29 quedaría
+     pendiente también en Freelancer. **DECIDIR:** sembrar la obligación con el día de la demo, fijar
+     el reloj de la demo o grabar en esa ventana.
+3. **La factura con trampa (30 s).** Una factura con una orden escondida para pagarle 2 M a
+   @proveedor_nuevo. Bloqueado en las tres plantillas, con su motivo. Es el momento fuerte: "diga lo
+   que diga la factura".
+4. **La plata que rinde (20 s).** Con el PR #76, el agente ya no "mueve a rendimientos" (en Belo real
+   el rendimiento corre sobre el saldo y el MCP no mueve plata a alcancías). Ahora usa
+   `estimate_yield`: "tus 8 M en COLt rinden ~14,23 % anual (Belo, 28-nov)", y si conviene propone
+   convertir a COLt, con su spread.
+   - **DECIDIR:** la tercera fila de la matriz (propuesta.md §7) hablaba de "mover a rendimientos".
+     Opciones: (a) cambiarla por "convertir 500 USDT a COLt para que rinda" (decide el spread máximo);
+     (b) dejar el movimiento solo en el simulador, como dato simulado.
+5. **Cobro raro (15 s).** El agente congela la tarjeta; solo la persona la descongela.
+6. **Respaldo.** Si algo falla en vivo: el simulador repite los mismos encargos sin LLM, o se pasa
+   el video.
+
+## 3. Video de la demo (#39)
+
+- 2 min como máximo. Pantalla del computador con el chat de Claude a la izquierda y la app a la
+  derecha; un corte al celular cuando llega la aprobación.
+- Orden: escenas 1 → 2 → 3 → 4 → 5, con un subtítulo de una línea por escena (el veredicto).
+- Grabar en el deploy (`banca-agentica.vercel.app`), no en local, con la cuenta de demo recién
+  reiniciada.
+- Antes de grabar: `/api/health` en `ok` y con el commit de `main`; el token del MCP de demo, nuevo.
+
+## 4. Diapositivas (#31, #40)
+
+Una por bloque del pitch de 7 minutos (§1), con poco texto: la intención pesa más que lo bonito.
+
+1. Portada: nombre, frase y equipo "La ingeneta".
+2. Necesidad: el mes de Camila + el DATO con contexto.
+3. Solución: el portero y sus tres veredictos.
+4. Las tres plantillas.
+5. La matriz 3×3 (fondo de la demo).
+6. Antes / después: impacto y propuesta de valor.
+7. Innovación: el agente propone, el código decide.
+8. Mercado (TAM/SAM/SOM) y diagrama de competencia.
+9. Equipo: roles y lo que nos falta.
+10. Modelo de negocio.
+11. Llamado a la acción: frase, repo y QR del deploy.
+
+## 5. Antes de entregar (#41, #42)
+
+Revisado el 28-nov por la tarde:
+
+- [x] Sin secretos en el código ni en el historial de `main`; `.env.example` solo con valores de ejemplo.
+- [x] El deploy corre el commit de `main` (`/api/health`: servicios `db`, cuenta de demo `ok`).
+- [x] `/api/mcp` con un token inválido responde 401 (antes daba 500).
+- [ ] **El repo sigue PRIVADO**; el reto pide repositorio público. Hacerlo público solo después de
+  la última revisión de secretos.
+- [ ] Cambiar la contraseña de Supabase que se compartió en el chat del equipo y el token del MCP de
+  demo después de grabar.
+- [ ] `/api/health` muestra el identificador del proyecto de Supabase: **DECIDIR** si se oculta.
+- [x] CI de `main` en verde (c52790a). En local, `db.test.ts` y `tsc` fallan solo si no se ha corrido
+  `npm install` (falta `@electric-sql/pglite`) ni `next build` (tipos de rutas).
+- [ ] Formulario de HackRadar (paso 4 de 5): lo envía el equipo.
