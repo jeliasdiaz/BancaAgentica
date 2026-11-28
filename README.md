@@ -15,8 +15,8 @@ La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arqui
 |---|---|
 | 1. Motor, plantillas y matriz en tests | Listo: `src/domain/engine/` |
 | 2. Esquema Drizzle y migración en Supabase | Listo (falta la semilla de demo): `src/db/`, `drizzle/` |
-| 3. `operations.propose()` con Belo simulado y precios | Pendiente |
-| 4. Servidor MCP | Pendiente |
+| 3. `operations.propose()` con Belo simulado y precios | Listo en memoria (`SERVICES=fake`): `src/services/`; falta la versión con base de datos (#9) |
+| 4. Servidor MCP | Listo: `src/mcp/` y `/api/mcp` (herramientas de lectura y `propose_payment`; faltan las demás) |
 | 5. Interfaz móvil: pendientes y aprobar | Pendiente |
 | 6. Deploy en Vercel y conexión desde Claude.ai | Pendiente |
 
