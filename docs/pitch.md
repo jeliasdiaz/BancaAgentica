@@ -35,6 +35,18 @@ estudiar".
 **DATOS:** las cifras marcadas **DATO** se buscan y se citan con fuente antes del domingo; si no se
 verifican, no se dicen como cifra.
 
+### Datos con fuente (buscados el 28-nov; Eduardo decide cuáles usar)
+
+| Dato | Cifra | Fuente | Ojo |
+|---|---|---|---|
+| Independientes en LatAm que ya cobran en stablecoins | 15 % | Encuesta de Stripe a ~2.000 trabajadores independientes de 20 países, fines de 2025, citada por [Ruul](https://ruul.io/blog/crypto-payments-freelancers) | Revisar el informe original de Stripe antes de citarlo en voz alta |
+| Los que citan la protección contra la inflación como razón para usarlos (LatAm) | 32 % | La misma encuesta de Stripe | Ídem |
+| Independientes en Colombia que reciben pagos en dólares | de 20 % a 34 % en 18 meses | Datos de Deel en [La República](https://www.larepublica.co/finanzas/alrededor-de-34-de-los-freelancers-prefiere-cobrar-su-trabajo-en-dolares-y-no-en-pesos-4408708) | Es la mejor cifra para Camila: "uno de cada tres" |
+| Compras de stablecoins en exchanges con ARS, BRL y COP | más de la mitad de la actividad | Chainalysis, citado por [The Block](https://www.theblock.co/newsletters/layer-one/2026-06-04-layer-one-latam-stablecoin-revolution-410809) | Sirve para el mercado (TAM) |
+| Registros nuevos en Belo | ~2 millones en 2024; ~500.000 en lo que iba de 2025 | Su cofundador, en [Applicantes](https://applicantes.com/belo-app-que-es/) | Son registros, no usuarios activos; no usar "3 millones" (sin fuente primaria) |
+
+No se encontró una cifra confiable de "freelancers que cobran en USDT" en LatAm: no decirla como cifra.
+
 ## 2. Guion de la demo, escena por escena
 
 Mismo encargo del agente contra las tres plantillas. Cada escena termina mostrando la explicación de
