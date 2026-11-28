@@ -19,6 +19,21 @@ export function isPositiveAmount(value: string): boolean {
   return isDecimalString(value) && new Decimal(value).gt(0);
 }
 
+/**
+ * Monto que cabe en numeric(38,18) sin redondearse: positivo, máximo 18 decimales y 20 enteros.
+ * Un monto con más decimales se truncaría en la base y podría quedar en 0.
+ */
+export function isStorableAmount(value: string): boolean {
+  if (!isPositiveAmount(value)) return false;
+  const [whole, fraction = ""] = value.split(".");
+  return fraction.length <= 18 && whole.replace(/^0+(?=\d)/, "").length <= 20;
+}
+
+/** true si es un decimal en texto, mayor o igual que cero (contexto del motor: saldos, salidas). */
+export function isNonNegativeAmount(value: unknown): boolean {
+  return typeof value === "string" && isDecimalString(value);
+}
+
 export function dec(value: Decimal.Value): Decimal {
   return new Decimal(value);
 }

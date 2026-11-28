@@ -1,4 +1,4 @@
-import { Decimal, dec, isPositiveAmount, toAmount } from "@/domain/money";
+import { Decimal, dec, isNonNegativeAmount, isStorableAmount, toAmount } from "@/domain/money";
 import { isWithinMonthlyWindow } from "@/domain/time";
 import type {
   Balance,
@@ -13,6 +13,7 @@ import type {
   Verdict,
   VerdictCode,
 } from "./rules";
+import { mandateRulesSchema } from "./rules";
 
 // El motor de mandatos: una función pura. Sin base de datos, sin red y sin reloj implícito
 // (la hora llega en context.now). Gana la primera regla que aplique; ver arquitectura.md §5.
@@ -20,7 +21,10 @@ import type {
 export function evaluate({ proposal, mandate, context, mode }: EvaluateInput): Evaluation {
   const rules = mandate.rules;
 
-  const invalid = checkProposal(proposal);
+  // Datos del contexto rotos: se falla cerrado (error), nunca se adivina un veredicto.
+  assertContext(context);
+
+  const invalid = checkProposal(proposal, context.baseCurrency);
   if (invalid) return invalid;
 
   // 1. Mandato revocado
@@ -30,12 +34,18 @@ export function evaluate({ proposal, mandate, context, mode }: EvaluateInput): E
   }
 
   // 2. Mandato vencido
-  if (rules.expires_at !== null && context.now.getTime() >= Date.parse(rules.expires_at)) {
+  // Un vencimiento ilegible cuenta como vencido: ante la duda, se frena.
+  if (rules.expires_at !== null && !(context.now.getTime() < Date.parse(rules.expires_at))) {
     return result("blocked", "mandate_expired", 2, { expires_at: rules.expires_at });
   }
 
   // 14. Cambio de mandato: siempre lo firma la persona (no pasa por alcance ni límites).
   if (proposal.kind === "mandate_change") {
+    // El mandato que resultaría tiene que ser válido: nadie firma reglas que el motor no entiende.
+    const parsed = mandateRulesSchema.safeParse(proposal.params.rules);
+    if (!parsed.success) {
+      return result("blocked", "invalid_proposal", 0, { reason: "Las reglas del mandato propuesto no son válidas." });
+    }
     return mode === "approved"
       ? result("auto", "approved_by_person", null)
       : result("needs_approval", "mandate_change_requires_signature", 14);
@@ -60,8 +70,10 @@ export function evaluate({ proposal, mandate, context, mode }: EvaluateInput): E
     if (!q || q.from !== proposal.params.from || q.to !== proposal.params.to || q.amountIn !== toAmount(proposal.params.amount)) {
       return result("blocked", "missing_quote", 5, { from: proposal.params.from, to: proposal.params.to });
     }
-    if (dec(q.spread).gt(rules.spread_max)) {
-      return result("blocked", "spread_too_high", 5, { limit: rules.spread_max, actual: q.spread, pair: q.pair });
+    // El spread se recalcula con bid y ask: un spread declarado menor que el real no engaña al motor.
+    const actual = Decimal.max(dec(q.spread), quotedSpread(q.bid, q.ask));
+    if (actual.gt(rules.spread_max)) {
+      return result("blocked", "spread_too_high", 5, { limit: rules.spread_max, actual: toAmount(actual), pair: q.pair });
     }
   }
 
@@ -162,14 +174,51 @@ function result(
 }
 
 export function normalizeBelotag(tag: string): string {
-  return tag.trim().replace(/^@/, "").toLowerCase();
+  return tag.normalize("NFC").trim().replace(/^@/, "").toLowerCase();
 }
 
-function checkProposal(p: Proposal): Evaluation | null {
+function quotedSpread(bid: string, ask: string): Decimal {
+  const a = dec(ask);
+  return a.gt(0) ? dec(toAmount(a.minus(bid).div(a))) : dec(1); // mismo truncado a 18 decimales que buildQuote
+}
+
+function assertContext(c: EvaluationContext): void {
+  if (!(c.now instanceof Date) || Number.isNaN(c.now.getTime())) {
+    throw new Error("evaluate() recibió una fecha inválida en context.now.");
+  }
+  const amounts: [string, unknown][] = [
+    ["outboundToday", c.outboundToday],
+    ["outboundThisMonth", c.outboundThisMonth],
+    ["monthlyFixedExpenses", c.monthlyFixedExpenses],
+    ...c.balances.map((b, i): [string, unknown] => [`balances[${i}]`, b.amount]),
+    ...Object.entries(c.outboundToRecipientThisMonth ?? {}).map(([k, v]): [string, unknown] => [`outboundToRecipientThisMonth.${k}`, v]),
+  ];
+  for (const [name, value] of amounts) {
+    if (!isNonNegativeAmount(value)) throw new Error(`evaluate() recibió un monto inválido en context.${name}.`);
+  }
+}
+
+/** Lo ya pagado este mes a un destinatario, sin importar cómo vengan escritas las llaves (@Casero, casero ). */
+function paidToRecipient(context: EvaluationContext, normalizedTo: string): Decimal {
+  return Object.entries(context.outboundToRecipientThisMonth ?? {})
+    .filter(([key]) => normalizeBelotag(key) === normalizedTo)
+    .reduce((acc, [, value]) => acc.plus(value), new Decimal(0));
+}
+
+function checkProposal(p: Proposal, baseCurrency: string): Evaluation | null {
   if (p.kind === "mandate_change") return null;
   const amounts = [p.params.amount, p.amountBase];
-  if (!amounts.every(isPositiveAmount)) {
-    return result("blocked", "invalid_proposal", 0, { reason: "El monto debe ser un decimal mayor que cero." });
+  if (!amounts.every(isStorableAmount)) {
+    return result("blocked", "invalid_proposal", 0, {
+      reason: "El monto debe ser un decimal mayor que cero, con hasta 18 decimales.",
+    });
+  }
+  // En moneda base el equivalente es el mismo monto: un amountBase menor esconde plata de los límites.
+  const currency = p.kind === "conversion" ? p.params.from : p.params.currency;
+  if (currency === baseCurrency && !dec(p.amountBase).eq(p.params.amount)) {
+    return result("blocked", "invalid_proposal", 0, {
+      reason: "En moneda base, el monto y su equivalente tienen que ser iguales.",
+    });
   }
   if (p.kind === "conversion" && p.params.from === p.params.to) {
     return result("blocked", "invalid_proposal", 0, { reason: "La conversión necesita dos monedas distintas." });
@@ -213,7 +262,7 @@ function matchingObligation(
   const to = normalizeBelotag(p.params.to);
   for (const ob of rules.obligations) {
     if (normalizeBelotag(ob.recipient) !== to) continue;
-    const paid = dec(context.outboundToRecipientThisMonth?.[to] ?? "0");
+    const paid = paidToRecipient(context, to);
     if (paid.plus(p.amountBase).gt(ob.max_amount)) continue;
     if (!isWithinMonthlyWindow(context.now, context.timezone, ob.day_of_month, ob.window_days)) continue;
     return ob;

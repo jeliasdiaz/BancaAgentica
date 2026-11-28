@@ -1,4 +1,4 @@
-import { dec, isPositiveAmount, toAmount, type Amount } from "@/domain/money";
+import { dec, isStorableAmount, toAmount, type Amount } from "@/domain/money";
 import type { Balance, Evaluation, Verdict, VerdictCode } from "./rules";
 
 // Cobros con tarjeta: docs/arquitectura.md §5, "Cobros con tarjeta".
@@ -36,7 +36,7 @@ export type CardChargeInput = {
 };
 
 export function evaluateCardCharge({ charge, card, subscriptions, balances }: CardChargeInput): Evaluation {
-  if (!isPositiveAmount(charge.amount)) {
+  if (!isStorableAmount(charge.amount)) {
     return result("blocked", "invalid_proposal", 0, { reason: "El monto debe ser un decimal mayor que cero." });
   }
 
