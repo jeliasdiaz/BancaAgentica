@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
 import { AppNav } from "@/components/app-nav";
 import "./globals.css";
 
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
-        <AppNav />
+        {/* usePathname() is request data under Cache Components: outside Suspense the build fails. */}
+        <Suspense fallback={null}>
+          <AppNav />
+        </Suspense>
       </body>
     </html>
   );
