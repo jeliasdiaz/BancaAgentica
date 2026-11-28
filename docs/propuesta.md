@@ -103,7 +103,7 @@ toque y después la ajusta. El motor es el mismo para las tres; solo cambian los
 |---|---|---|---|
 | Para quién | Cobra en USDT y gasta en pesos | Gasto diario con topes bajos | Máxima seguridad |
 | Qué puede hacer el agente | Convertir, pagar obligaciones, mover el excedente a rendimientos | Convertir y pagar | Convertir y mover a rendimientos; pagos solo con aprobación |
-| Pagos automáticos | Obligaciones a destinatarios conocidos, hasta 2 M COP | Hasta 300 mil COP por día | Ninguno |
+| Pagos automáticos | El arriendo hasta 1,9 M sin preguntar; otros pagos a conocidos, hasta 500 mil por operación y por día | Hasta 300 mil COP por día | Ninguno |
 | Destinatario nuevo | Bloqueado | Bloqueado | Bloqueado |
 | Spread máximo | 3 % | 2,5 % | 3 % |
 | Excedente a rendimientos | Automático, por encima de una reserva de 30 días de gastos | No tiene ese permiso | Automático, por encima de una reserva de 30 días de gastos |

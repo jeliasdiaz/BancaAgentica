@@ -116,6 +116,8 @@ export type AccountView = {
   belotag: string;
   timezone: string;
   baseCurrency: string;
+  /** The person's monthly fixed expenses, in base currency. Defines the reserve (rule 7). */
+  monthlyFixedExpenses: Amount;
 };
 
 export type AccountOverview = {
