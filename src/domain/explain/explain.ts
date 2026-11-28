@@ -445,7 +445,7 @@ function dateText(iso: string, timezone = "America/Bogota"): string {
 function yieldRateNote(currency: string): string {
   const info = yieldInfo(currency);
   if (!info) return "";
-  const temp = info.temporary ? ", e incluye una campaña temporal que puede terminar" : "";
+  const temp = info.temporary ? ", sin contar campañas temporales" : "";
   return `; hoy ${currency} rinde ${info.ratePct} anual (fuente: ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF})${temp}`;
 }
 

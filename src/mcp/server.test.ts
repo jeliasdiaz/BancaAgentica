@@ -183,6 +183,7 @@ describe("mandates MCP server", () => {
     const client = await connect(await tokenForDemo());
     const balances = payload(await client.callTool({ name: "get_balances", arguments: {} }));
     expect(balances.text).toContain("rinde 14,23 % anual");
+    expect(balances.text).toContain("tiene riesgo");
     expect(balances.text).toContain("MCP de belo");
     const cop = balances.data.balances.find((b: { currency: string }) => b.currency === "COLt");
     expect(cop.yield).toMatchObject({ rate: "0.1423", asOf: "2026-11-28", source: "MCP de belo", temporary: false });
@@ -199,11 +200,14 @@ describe("mandates MCP server", () => {
     expect(est.data.items[0]).toMatchObject({ currency: "COLt", rate: "0.1423", temporary: false });
     expect(typeof est.data.items[0].yearlyYield).toBe("string");
     expect(est.text).toContain("14,23 % anual");
+    expect(est.text).toContain("tiene riesgo");
 
     const all = payload(await client.callTool({ name: "estimate_yield", arguments: {} }));
     const usdt = all.data.items.find((i: { currency: string }) => i.currency === "USDT");
-    expect(usdt).toMatchObject({ temporary: true });
+    // The temporary campaign is shown, never projected over a year.
+    expect(usdt).toMatchObject({ temporary: true, rate: "0.0332", yearlyYield: "49.8" });
     expect(all.text).toContain("temporal");
+    expect(SERVER_INSTRUCTIONS).toContain("riesgo cambiario");
 
     const after = payload(await client.callTool({ name: "get_balances", arguments: {} }));
     expect(after.data.balances.map((b: { amount: string }) => b.amount)).toEqual(before.data.balances.map((b: { amount: string }) => b.amount));

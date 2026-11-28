@@ -4,6 +4,7 @@ import { Decimal, dec, formatAmount, formatPercent } from "@/domain/money";
 import {
   YIELD_RATES_AS_OF,
   YIELD_RATES_SOURCE,
+  YIELD_RISK_NOTICE,
   estimateYearlyYield,
   yieldInfo,
   yieldRateText,
@@ -225,7 +226,7 @@ export function registerTools(
     {
       title: "Ver saldos",
       description:
-        "Lee los saldos de la cuenta por moneda y el estado de la tarjeta, con la tasa de rendimiento anual real de cada moneda (fuente y fecha incluidas). En belo el rendimiento se gana sobre el saldo disponible. La campaña de USDT es temporal.",
+        "Lee los saldos de la cuenta por moneda y el estado de la tarjeta, con la tasa de rendimiento anual real de cada moneda (fuente y fecha incluidas). En belo el rendimiento se gana sobre el saldo disponible, tiene riesgo y puede cambiar: dilo siempre que menciones una tasa. La campaña de USDT es temporal.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
     },
@@ -242,7 +243,7 @@ export function registerTools(
         const base = overview.account.baseCurrency;
         const text = `Saldos: ${lines.join("; ")}. Tarjeta: ${overview.card.status === "active" ? "activa" : "congelada"}. Moneda base: ${currencyLabel(base)}; si la persona dice «pesos», se refiere a ${base}.`;
         const balances = overview.balances.map((b) => ({ ...b, yield: yieldInfo(b.currency) }));
-        return reply(`${text} Tasas de rendimiento: fuente ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}.`, {
+        return reply(`${text} Tasas de rendimiento: fuente ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}. ${YIELD_RISK_NOTICE}`, {
           balances,
           card: overview.card,
           baseCurrency: overview.account.baseCurrency,
@@ -305,7 +306,7 @@ export function registerTools(
     {
       title: "Estimar el rendimiento del saldo",
       description:
-        "Solo lectura. Estima cuánto rendiría al año el saldo de la cuenta con la tasa anual real de cada moneda (fuente y fecha en la respuesta). En belo el rendimiento se gana sobre el saldo disponible de cada moneda: no hay un bolsillo aparte y esta herramienta no mueve plata. Es la forma real de ver el rendimiento; propose_yield_move es solo una simulación. Si otra moneda de la cuenta paga mucho menos que COLt, puedes proponer propose_conversion a COLt (revisa antes get_quote: convertir tiene costo). La campaña de USDT es temporal: dilo. Es una estimación simple, sin interés compuesto, y las tasas pueden cambiar.",
+        "Solo lectura. Estima cuánto rendiría al año el saldo de la cuenta con la tasa anual real de cada moneda (fuente y fecha en la respuesta). En belo el rendimiento se gana sobre el saldo disponible de cada moneda: no hay un bolsillo aparte y esta herramienta no mueve plata. Es la forma real de ver el rendimiento; propose_yield_move es solo una simulación. No propongas convertir de moneda solo porque otra tasa es más alta: convertir tiene costo (get_quote) y deja a la persona expuesta al tipo de cambio, que puede comerse el rendimiento. Si pregunta, explícale las dos cosas y que decida. La estimación usa la tasa fija, sin la campaña temporal de USDT ni interés compuesto. El rendimiento tiene riesgo y la tasa puede cambiar: dilo siempre.",
       inputSchema: z.object({
         currency: z.string().min(1).optional().describe('Opcional. Una sola moneda, por ejemplo "COLt". Sin esto, todas las del saldo.'),
       }),
@@ -339,7 +340,7 @@ export function registerTools(
             : `${amountWithCode(i.balance, i.currency)}: sin tasa de rendimiento conocida`;
         });
         const text = items.length
-          ? `Estimación a un año con la tasa real de belo (fuente: ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}; sin interés compuesto, las tasas pueden cambiar). ${lines.join(". ")}.`
+          ? `Estimación a un año con la tasa real de belo (fuente: ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}; tasa fija, sin campañas ni interés compuesto). ${lines.join(". ")}. ${YIELD_RISK_NOTICE}`
           : "No hay saldo de esa moneda para estimar.";
         return reply(text, { asOf: YIELD_RATES_AS_OF, source: YIELD_RATES_SOURCE, items });
       } catch (error) {
