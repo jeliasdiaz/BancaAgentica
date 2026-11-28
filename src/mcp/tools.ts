@@ -1,6 +1,15 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { dec, formatAmount, formatPercent } from "@/domain/money";
+import { Decimal, dec, formatAmount, formatPercent } from "@/domain/money";
+import {
+  YIELD_RATES_AS_OF,
+  YIELD_RATES_SOURCE,
+  YIELD_RISK_NOTICE,
+  estimateYearlyYield,
+  yieldInfo,
+  yieldRateText,
+  yearlyYieldText,
+} from "@/domain/yield-rates";
 import type { Quote } from "@/domain/quote";
 import {
   ServiceError,
@@ -216,7 +225,8 @@ export function registerTools(
     "get_balances",
     {
       title: "Ver saldos",
-      description: "Lee los saldos de la cuenta por moneda (disponible y en rendimientos) y el estado de la tarjeta.",
+      description:
+        "Lee los saldos de la cuenta por moneda y el estado de la tarjeta, con la tasa de rendimiento anual real de cada moneda (fuente y fecha incluidas). En belo el rendimiento se gana sobre el saldo disponible, tiene riesgo y puede cambiar: dilo siempre que menciones una tasa. La campaña de USDT es temporal.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
     },
@@ -225,11 +235,19 @@ export function registerTools(
         const { accountId } = callerOf(ctx.http?.authInfo?.extra);
         const overview = await services.getAccountOverview(accountId);
         const lines = overview.balances.map(
-          (b) => `${amountWithCode(b.amount, b.currency)} (${b.bucket === "available" ? "disponible" : "en rendimientos"})`,
+          (b) => {
+            const rate = yieldRateText(b.currency);
+            return `${amountWithCode(b.amount, b.currency)} (${b.bucket === "available" ? "disponible" : "en rendimientos"}${rate ? `, rinde ${rate}` : ""})`;
+          },
         );
         const base = overview.account.baseCurrency;
         const text = `Saldos: ${lines.join("; ")}. Tarjeta: ${overview.card.status === "active" ? "activa" : "congelada"}. Moneda base: ${currencyLabel(base)}; si la persona dice «pesos», se refiere a ${base}.`;
-        return reply(text, { balances: overview.balances, card: overview.card, baseCurrency: overview.account.baseCurrency });
+        const balances = overview.balances.map((b) => ({ ...b, yield: yieldInfo(b.currency) }));
+        return reply(`${text} Tasas de rendimiento: fuente ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}. ${YIELD_RISK_NOTICE}`, {
+          balances,
+          card: overview.card,
+          baseCurrency: overview.account.baseCurrency,
+        });
       } catch (error) {
         return failure(error);
       }
@@ -284,11 +302,59 @@ export function registerTools(
   );
 
   server.registerTool(
+    "estimate_yield",
+    {
+      title: "Estimar el rendimiento del saldo",
+      description:
+        "Solo lectura. Estima cuánto rendiría al año el saldo de la cuenta con la tasa anual real de cada moneda (fuente y fecha en la respuesta). En belo el rendimiento se gana sobre el saldo disponible de cada moneda: no hay un bolsillo aparte y esta herramienta no mueve plata. Es la forma real de ver el rendimiento; propose_yield_move es solo una simulación. No propongas convertir de moneda solo porque otra tasa es más alta: convertir tiene costo (get_quote) y deja a la persona expuesta al tipo de cambio, que puede comerse el rendimiento. Si pregunta, explícale las dos cosas y que decida. La estimación usa la tasa fija, sin la campaña temporal de USDT ni interés compuesto. El rendimiento tiene riesgo y la tasa puede cambiar: dilo siempre.",
+      inputSchema: z.object({
+        currency: z.string().min(1).optional().describe('Opcional. Una sola moneda, por ejemplo "COLt". Sin esto, todas las del saldo.'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args, ctx) => {
+      try {
+        const { accountId } = callerOf(ctx.http?.authInfo?.extra);
+        const { balances } = await services.getAccountOverview(accountId);
+        const totals = new Map<string, Decimal>();
+        for (const b of balances) {
+          if (args.currency && b.currency !== args.currency) continue;
+          totals.set(b.currency, (totals.get(b.currency) ?? dec(0)).plus(b.amount));
+        }
+        const items = [...totals].map(([code, total]) => {
+          const info = yieldInfo(code);
+          return {
+            currency: code,
+            balance: total.toFixed(),
+            yearlyYield: estimateYearlyYield(total, code),
+            rate: info?.rate ?? null,
+            ratePct: info?.ratePct ?? null,
+            temporary: info?.temporary ?? false,
+            note: info?.note ?? null,
+          };
+        });
+        const lines = items.map((i) => {
+          const est = yearlyYieldText(i.balance, i.currency);
+          return est
+            ? `${amountWithCode(i.balance, i.currency)}: rendiría ${est}${i.temporary ? `. Ojo: ${i.note}` : ""}`
+            : `${amountWithCode(i.balance, i.currency)}: sin tasa de rendimiento conocida`;
+        });
+        const text = items.length
+          ? `Estimación a un año con la tasa real de belo (fuente: ${YIELD_RATES_SOURCE}, ${YIELD_RATES_AS_OF}; tasa fija, sin campañas ni interés compuesto). ${lines.join(". ")}. ${YIELD_RISK_NOTICE}`
+          : "No hay saldo de esa moneda para estimar.";
+        return reply(text, { asOf: YIELD_RATES_AS_OF, source: YIELD_RATES_SOURCE, items });
+      } catch (error) {
+        return failure(error);
+      }
+    },
+  );
+
+  server.registerTool(
     "propose_yield_move",
     {
-      title: "Proponer un movimiento a rendimientos",
+      title: "Proponer un movimiento a rendimientos (simulado)",
       description:
-        "Propone mover saldo disponible a rendimientos (direction 'deposit') o sacarlo de ahí (direction 'withdraw'). El mandato cuida la reserva de gastos fijos: si el depósito la dejaría corta, no pasa. Los rendimientos son un producto de Belo y tienen riesgo; dilo si la persona pregunta. Nunca digas que se hizo si el status no es 'executed'.",
+        "SIMULADO: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías; aquí el movimiento solo ocurre en la demo. Propone mover saldo disponible a rendimientos (direction 'deposit') o sacarlo de ahí (direction 'withdraw'). El mandato cuida la reserva de gastos fijos: si el depósito la dejaría corta, no pasa. Los rendimientos tienen riesgo y las tasas reales están en get_balances y estimate_yield; dilo si la persona pregunta. Dile siempre a la persona que este movimiento es simulado. Nunca digas que se hizo si el status no es 'executed'.",
       inputSchema: z.object({
         direction: z.enum(["deposit", "withdraw"]).describe("'deposit' mete a rendimientos; 'withdraw' saca."),
         currency: currency("COLt").default("COLt"),
