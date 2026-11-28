@@ -55,6 +55,7 @@ describe("mandates MCP server", () => {
     const client = await connect(await tokenForDemo());
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "estimate_yield",
       "freeze_card",
       "get_balances",
       "get_mandate",
@@ -136,7 +137,7 @@ describe("mandates MCP server", () => {
     expect(balances.text).toContain("$8.000.000");
   });
 
-  it("converts and moves the surplus to yield through the engine, and blocks what eats the reserve", async () => {
+  it("converts and moves the surplus to yield through the engine, flags it as simulated, and blocks what eats the reserve", async () => {
     const client = await connect(await tokenForDemo());
     const conversion = payload(
       await client.callTool({
@@ -146,11 +147,18 @@ describe("mandates MCP server", () => {
     );
     expect(conversion.data).toMatchObject({ status: "executed", verdict: "auto" });
 
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === "propose_yield_move")?.description).toContain("SIMULADO");
+    expect(SERVER_INSTRUCTIONS).toContain("SIMULADO");
+    expect(SERVER_INSTRUCTIONS).toContain("estimate_yield");
+
     const deposit = payload(
       await client.callTool({ name: "propose_yield_move", arguments: { direction: "deposit", amount: "1500000", reason: "Mover lo que sobra" } }),
     );
     expect(deposit.data).toMatchObject({ status: "executed" });
     expect(deposit.text).toContain("tienen riesgo");
+    expect(deposit.text).toContain("simulación");
+    expect(deposit.text).toContain("14,23 % anual");
 
     const tooMuch = await client.callTool({
       name: "propose_yield_move",
@@ -169,6 +177,36 @@ describe("mandates MCP server", () => {
     });
     expect(result.isError).toBe(true);
     expect(payload(result).data).toMatchObject({ status: "blocked" });
+  });
+
+  it("shows the real annual rate in the balances, with source and date", async () => {
+    const client = await connect(await tokenForDemo());
+    const balances = payload(await client.callTool({ name: "get_balances", arguments: {} }));
+    expect(balances.text).toContain("rinde 14,23 % anual");
+    expect(balances.text).toContain("MCP de belo");
+    const cop = balances.data.balances.find((b: { currency: string }) => b.currency === "COLt");
+    expect(cop.yield).toMatchObject({ rate: "0.1423", asOf: "2026-11-28", source: "MCP de belo", temporary: false });
+    const usdt = balances.data.balances.find((b: { currency: string }) => b.currency === "USDT");
+    expect(usdt.yield).toMatchObject({ temporary: true });
+  });
+
+  it("estimates the yearly yield read-only, without touching the balances", async () => {
+    const client = await connect(await tokenForDemo());
+    const before = payload(await client.callTool({ name: "get_balances", arguments: {} }));
+    const est = payload(await client.callTool({ name: "estimate_yield", arguments: { currency: "COLt" } }));
+    expect(est.data).toMatchObject({ asOf: "2026-11-28", source: "MCP de belo" });
+    expect(est.data.items).toHaveLength(1);
+    expect(est.data.items[0]).toMatchObject({ currency: "COLt", rate: "0.1423", temporary: false });
+    expect(typeof est.data.items[0].yearlyYield).toBe("string");
+    expect(est.text).toContain("14,23 % anual");
+
+    const all = payload(await client.callTool({ name: "estimate_yield", arguments: {} }));
+    const usdt = all.data.items.find((i: { currency: string }) => i.currency === "USDT");
+    expect(usdt).toMatchObject({ temporary: true });
+    expect(all.text).toContain("temporal");
+
+    const after = payload(await client.callTool({ name: "get_balances", arguments: {} }));
+    expect(after.data.balances.map((b: { amount: string }) => b.amount)).toEqual(before.data.balances.map((b: { amount: string }) => b.amount));
   });
 
   it("freezes the card once, and a second freeze only reports it", async () => {
