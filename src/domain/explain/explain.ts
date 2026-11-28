@@ -194,6 +194,13 @@ function whyIt(op: OperationRecord, c: WhyCtx): string {
   return rule ? capitalize(rule) : "No hay una regla registrada para esta operación.";
 }
 
+/** Cierre de "pasa lo que el mandato deja pagar solo": cambia según si ya decidiste. */
+function decisionTail(op: OperationRecord): string {
+  if (op.status === "pending_approval") return "así que decides tú";
+  if (op.status === "executed") return "así que lo aprobaste tú";
+  return "así que la decisión era tuya";
+}
+
 function ruleReason(op: OperationRecord, code: VerdictCode, c: WhyCtx): string {
   const { base, detail: d, mandate } = c;
   const money = (key: string, currency = base) => (d[key] != null ? formatAmount(String(d[key]), currency) : NO_DATA);
@@ -235,7 +242,7 @@ function ruleReason(op: OperationRecord, code: VerdictCode, c: WhyCtx): string {
     case "within_auto_limit":
       return `está dentro de lo que ${mandate} deja pagar solo: hasta ${money("per_operation")} por operación y ${money("per_day")} al día${usedToday(d, base)}`;
     case "above_auto_limit":
-      return `pasa lo que ${mandate} deja pagar solo (hasta ${money("per_operation")} por operación y ${money("per_day")} al día${usedToday(d, base)}), así que decides tú`;
+      return `pasa lo que ${mandate} deja pagar solo (hasta ${money("per_operation")} por operación y ${money("per_day")} al día${usedToday(d, base)}), ${decisionTail(op)}`;
     case "internal_within_mandate":
       return op.kind === "yield_deposit"
         ? `mover plata entre tus propios saldos está permitido por ${mandate} y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar`

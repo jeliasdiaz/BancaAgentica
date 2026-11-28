@@ -248,11 +248,19 @@ describe("explain(): textos completos", () => {
     );
   });
 
+  it("aprobada por la persona: dice que lo aprobaste tú, no que decides tú", () => {
+    const e = explain(record(pay("casero", "1800000"), mandate("escudo"), "executed"));
+    expect(e.why).toBe(
+      "Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que lo aprobaste tú.",
+    );
+    expect(e.why).not.toContain("decides tú");
+  });
+
   it("rechazada por la persona y aprobación vencida conservan la regla que pedía permiso", () => {
     const base = record(pay("casero", "1800000"), mandate("escudo"), "rejected");
     expect(explain(base).what).toBe("No pagué $1.800.000 a @casero.");
     expect(explain(base).why).toBe(
-      "Tú decidiste no aprobarlo. Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que decides tú.",
+      "Tú decidiste no aprobarlo. Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que la decisión era tuya.",
     );
     expect(explain({ ...base, status: "expired" }).why.startsWith("No lo aprobaste a tiempo")).toBe(true);
   });
