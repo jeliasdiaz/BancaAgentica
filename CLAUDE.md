@@ -36,6 +36,20 @@ Repositorio público.
 Una persona, un flujo de punta a punta que funcione de verdad, antes que cuatro a medias. La demo
 debe mostrar al menos una operación completa con su regla y su explicación.
 
+## Stack
+
+| Capa | Elección | Por qué |
+|---|---|---|
+| App (interfaz + servidor) | Next.js (App Router) en Vercel | Lo que Jose domina; en el plan gratis una función corre hasta 5 min |
+| Base de datos | Postgres en Neon | Gratis y despierta sola tras inactividad. Supabase quedó fuera: cuota gratis llena y los proyectos gratis se pausan a la semana sin uso |
+| Acceso a datos | Drizzle ORM | SQL tipado, transacciones reales, y el código no depende de dónde viva Postgres |
+| Precios | `api.belo.app/public/price` (real) | Con caché y una foto de respaldo en el repo |
+| LLM | Pendiente | No hay llave de API de Anthropic |
+
+**Dinero en la base:** toda operación se registra dentro de una transacción con la fila del mandato
+bloqueada (`SELECT … FOR UPDATE`) y con una clave única de idempotencia. Así nunca se gasta dos veces
+el mismo presupuesto ni se ejecuta dos veces la misma operación.
+
 ## Convenciones
 
 - Idioma: docs y UI en español; código, nombres e identificadores en inglés; commits en inglés.
