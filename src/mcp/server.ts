@@ -52,35 +52,34 @@ function callerOf(extra: Record<string, unknown> | undefined): Caller {
   return { accountId, connectionId: typeof connectionId === "string" ? connectionId : null };
 }
 
-type WebHandler = (req: Request) => Response | Promise<Response>;
-
 /**
- * Claude.ai custom connectors cannot send our Authorization header (custom header names need
- * Anthropic's approval and Authorization is reserved for OAuth). So the token can also travel in
- * the path, /api/mcp/<token>: it becomes the bearer token and the same verification runs.
+ * The token in /api/mcp/<token>: the last path segment, URL-decoded. Undefined on /api/mcp itself.
  */
-export function withPathToken(handler: WebHandler) {
-  return (req: Request, token: string) => {
-    const headers = new Headers(req.headers);
-    headers.set("authorization", `Bearer ${token}`);
-    // Rebuild from parts instead of `new Request(req, ...)`: inside Next the incoming request is not
-    // the global Request class, and passing it as the first argument fails with "Invalid URL" (500).
-    const hasBody = req.method !== "GET" && req.method !== "HEAD";
-    return handler(
-      new Request(req.url, {
-        method: req.method,
-        headers,
-        body: hasBody ? req.body : undefined,
-        ...(hasBody ? { duplex: "half" } : {}),
-      } as RequestInit),
-    );
-  };
+export function tokenFromPath(url: string): string | undefined {
+  try {
+    const segment = new URL(url).pathname.split("/").filter(Boolean).pop();
+    return segment && segment !== "mcp" ? decodeURIComponent(segment) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
-export function createMandateMcpHandler(services: Services) {
+export type TokenSource = "header" | "path";
+
+/**
+ * tokenFrom "path" is for Claude.ai custom connectors, which cannot send our Authorization header
+ * (custom header names need Anthropic's approval and Authorization is reserved for OAuth): the
+ * token travels in /api/mcp/<token>. Only the verification reads it there; the request reaches the
+ * MCP handler untouched. Rebuilding it (new Request with the body stream) failed on Vercel with a 500.
+ */
+export function createMandateMcpHandler(services: Services, { tokenFrom = "header" }: { tokenFrom?: TokenSource } = {}) {
   const handler = createMcpHandler((server) => registerTools(server, services, callerOf), {
     serverInfo: { name: "belo-mandatos", version: "0.1.0" },
     instructions: SERVER_INSTRUCTIONS,
   });
-  return withMcpAuth(handler, (_req, token) => verifyToken(services, token), { required: true });
+  return withMcpAuth(
+    handler,
+    (req, bearer) => verifyToken(services, tokenFrom === "path" ? tokenFromPath(req.url) : bearer),
+    { required: true },
+  );
 }
