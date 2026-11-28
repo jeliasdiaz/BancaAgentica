@@ -1,6 +1,6 @@
-// Applies drizzle/0003 directly (both statements are IF NOT EXISTS, safe to repeat), for databases
-// where Drizzle skips it: an earlier migration was recorded with a timestamp in the future, and
-// Drizzle only runs migrations newer than the last one recorded. It also prints those timestamps.
+// Applies drizzle/0003 directly (both statements are IF NOT EXISTS, safe to repeat) and prints the
+// migrations the database has recorded. Written when db:migrate was failing in production because
+// 0002 tried to create a column that already existed; with 0002 repeatable, db:migrate is enough.
 // Usage: npm run db:ensure  (reads DATABASE_URL_MIGRATIONS from the environment or .env.local)
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
