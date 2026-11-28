@@ -22,6 +22,13 @@
       "when": 1795900000000,
       "tag": "0002_fixed_expenses_operation_seq",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795900100000,
+      "tag": "0003_ensure_fixed_expenses_seq",
+      "breakpoints": true
     }
   ]
 }
