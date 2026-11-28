@@ -63,6 +63,7 @@ la persona aprueba lo pendiente desde el celular.
 | Operaciones | `src/services/operations.ts` | Proponer, aprobar, rechazar, vencer, ejecutar; transacciones e idempotencia | engine, adapters, db |
 | Mandatos | `src/services/mandates.ts` | Crear desde plantilla, versionar, revocar, destinatarios | db |
 | Demo | `src/services/demo.ts` | Sembrar y reiniciar cuentas de demo | db, plantillas |
+| Tarjeta | `src/services/cards.ts` | Estado; congelar (agente o persona) y descongelar (solo persona) | db |
 | Puerto Belo | `src/adapters/belo/` | Interfaz `BeloPort` y su implementación `SimulatedBelo` sobre Postgres | db |
 | Precios | `src/adapters/prices/` | API pública de Belo, caché de 60 s, foto de respaldo | red |
 | Base de datos | `src/db/` | Esquema Drizzle, cliente, migraciones | Postgres |
@@ -81,6 +82,7 @@ tablas con RLS activo y sin políticas.
 | `recipients` | Lista de destinatarios permitidos; solo la persona la edita | `account_id`, `belotag`, `display_name`. Único por cuenta + belotag |
 | `mandates` | Mandato versionado: cada cambio crea una versión nueva | `account_id`, `version`, `template`, `rules` (jsonb validado con zod), `status` (`active`, `superseded`, `revoked`), `expires_at`. Un solo `active` por cuenta (índice único parcial) |
 | `agent_connections` | Un token por agente conectado | `account_id`, `label` ("Claude de Jose"), `token_hash` (sha256, único), `last_used_at`, `revoked_at` |
+| `cards` | Tarjeta simulada de la cuenta | `account_id`, `status` (`active` o `frozen`), `frozen_reason`, `frozen_by` (`agent` o `person`), `frozen_at` |
 | `operations` | El registro: una fila por propuesta, incluso las bloqueadas | Ver abajo |
 | `heartbeat` | Una fila que el cron diario actualiza para que Supabase no pause el proyecto | `id`, `beat_at` |
 
@@ -91,8 +93,8 @@ Columnas de `operations`:
 | `id`, `account_id` | Identidad y cuenta |
 | `mandate_id`, `mandate_version` | Con qué versión del mandato se decidió |
 | `initiator`, `agent_connection_id` | Quién la originó: `agent`, `simulator` o `person` |
-| `kind` | `conversion`, `payment`, `yield_deposit`, `yield_withdraw`, `mandate_change`, `income` |
-| `op_class` | `internal`, `outbound`, `inbound` o `mandate` |
+| `kind` | `conversion`, `payment`, `yield_deposit`, `yield_withdraw`, `mandate_change`, `income`, `card_charge`, `card_freeze`, `card_unfreeze` |
+| `op_class` | `internal`, `outbound`, `inbound`, `mandate`, `card` (cobro con tarjeta) o `brake` (freno) |
 | `params` | Entradas de la propuesta (montos como strings decimales) |
 | `agent_reason` | Motivo declarado por el agente; se muestra como suyo |
 | `amount_base` | Equivalente en la moneda base al evaluar; con esto se suman las ventanas de día y mes |
@@ -149,6 +151,11 @@ evaluate({
 
 En modo `approved` (cuando la persona aprueba) se vuelven a correr los chequeos 1 a 8. Los pasos 9
 a 12 los cubre la firma de la persona.
+
+**Frenos y compras con tarjeta.** Congelar la tarjeta no pasa por las reglas de gasto: es un freno
+temporal y reversible, y siempre está permitido (*frenar es gratis, soltar cuesta*). Descongelarla
+solo lo hace la persona, desde la app. Las compras que la persona hace con su tarjeta no se evalúan:
+se registran, porque son suyas.
 
 **Ventanas de día y mes:** se calculan en la zona horaria de la cuenta, no en UTC. Solo suman las
 salidas `executed`; las pendientes se revalidan al aprobarse.
@@ -229,6 +236,15 @@ Si llega de nuevo la misma `idempotency_key`, se devuelve la operación existent
 El simulador registra una operación `income` (`initiator: simulator`) con sus movimientos. El agente
 la ve con `list_operations` o `get_balances`.
 
+### G. Congelar la tarjeta
+
+1. El simulador dispara un cobro con tarjeta (normal o raro); queda en el registro como `card_charge`.
+2. El agente lo ve con `list_operations` y, si le parece raro, llama `freeze_card({ reason })`.
+3. Se congela sin pasar por las reglas de gasto: `cards.status = frozen` y una operación `card_freeze`
+   ejecutada, con el motivo del agente.
+4. Mientras esté congelada, los cobros con tarjeta que dispare el simulador salen rechazados.
+5. Solo la persona la descongela, desde la app (`card_unfreeze`, `initiator: person`).
+
 ## 7. Servidor MCP
 
 - **Ruta:** `src/app/api/mcp/route.ts`, montada con `mcp-handler` v2 de Vercel (GET y POST, Streamable
@@ -260,6 +276,7 @@ la ve con `list_operations` o `get_balances`.
 | `propose_payment` | `to`, `amount`, `currency`, `concept`, `reason`, `idempotency_key?` | Resultado estándar |
 | `propose_yield_move` | `direction` (`deposit` o `withdraw`), `currency`, `amount`, `reason`, `idempotency_key?` | Resultado estándar |
 | `propose_mandate_change` | `changes`, `reason` | Resultado estándar (siempre pendiente) |
+| `freeze_card` | `reason` | Resultado estándar. Siempre se ejecuta; no existe herramienta para descongelar |
 
 **Resultado estándar:** `{ operation_id, status, verdict, code, detail, explanation, next_step }`,
 más un texto corto en español para que el agente se lo transmita a la persona.
@@ -271,10 +288,10 @@ Safari).
 
 | Ruta | Qué muestra | Acciones |
 |---|---|---|
-| `/` | Saldos, mandato vigente, aprobaciones pendientes, actividad con explicaciones | Ir a aprobar |
+| `/` | Saldos, estado de la tarjeta, mandato vigente, aprobaciones pendientes, actividad con explicaciones | Ir a aprobar, descongelar la tarjeta |
 | `/aprobar/[id]` | Qué, cuánto, tasa y costo, regla que pidió la aprobación, motivo del agente, tiempo restante | Aprobar, rechazar |
 | `/mandato` | Plantilla y reglas en lenguaje simple, destinatarios, vencimiento, historial de versiones | Cambiar plantilla, agregar o quitar destinatarios, revocar todo |
-| `/simulador` | Las tres órdenes de la matriz y eventos | Disparar órdenes, "llega un cobro", reiniciar demo |
+| `/simulador` | Las tres órdenes de la matriz y eventos | Disparar órdenes, "llega un cobro", cobro con tarjeta (normal o raro), reiniciar demo |
 | `/conectar` | Agentes conectados e instrucciones para Claude.ai y Claude Code | Crear token, desconectar agente |
 
 - **Actualización:** consulta cada 2 s de pendientes y actividad. Mejora posible: Realtime Broadcast de
@@ -324,6 +341,7 @@ Ejemplos:
 | Token filtrado | Se guarda hasheado, se muestra una vez y se revoca por agente |
 | Cifras inventadas | Las explicaciones salen del registro |
 | Abuso del link público | Tope de propuestas por minuto por token |
+| El agente suelta lo que frenó | No hay herramienta para descongelar; solo la persona, desde la app |
 
 ## 12. Despliegue y configuración
 
@@ -372,6 +390,7 @@ src/
     operations.ts             proponer, aprobar, rechazar, ejecutar
     mandates.ts               crear, versionar, revocar, destinatarios
     demo.ts                   sembrar cuentas de demo
+    cards.ts                  estado de la tarjeta, congelar y descongelar
   adapters/
     belo/port.ts              interfaz BeloPort
     belo/simulated.ts         implementación sobre Postgres
@@ -416,7 +435,8 @@ drizzle/                      migraciones
 - Tokens fijos en lugar de OAuth.
 - Sesiones de demo sin contraseña.
 - Una sola moneda base por cuenta.
-- La tarjeta está pendiente de decidir ([mandatos.md](mandatos.md)).
+- La tarjeta es simulada (estado y cobros disparados desde el simulador); la tarjeta virtual por
+  mandato queda como extra ([mandatos.md](mandatos.md)).
 
 ## 17. Orden de construcción
 
@@ -428,5 +448,6 @@ Primero algo feo que funcione de principio a fin; después se profundiza.
 4. MCP con `get_mandate`, `get_balances` y `propose_payment`; probar con MCP Inspector y Claude Code.
 5. Interfaz mínima en el celular: pendientes y aprobar.
 6. Deploy en Vercel y conexión desde Claude.ai.
-7. Resto de herramientas, simulador, explicaciones completas, revocar y vencer, `/conectar`.
-8. Extras: propuesta 5, segundo cliente, tarjeta.
+7. Resto de herramientas, simulador, explicaciones completas, revocar y vencer, congelar la tarjeta,
+   `/conectar`.
+8. Extras: propuesta 5, segundo cliente, tarjeta virtual.

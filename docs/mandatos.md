@@ -79,6 +79,7 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 | `propose_payment` | Propuesta | Pagar a un belotag |
 | `propose_yield_move` | Propuesta | Mover a rendimientos o sacar de ahí |
 | `propose_mandate_change` | Propuesta | (Propuesta 5) Cambiar el mandato; siempre lo firma la persona |
+| `freeze_card` | Freno | Congelar la tarjeta ante un cobro raro; siempre permitido. Descongelar solo lo hace la persona |
 
 ## Propuestas aprobadas (27 nov 2026)
 
@@ -93,12 +94,14 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
    propio de la persona. Ejemplos: "puedes pagar mis suscripciones hasta 80 mil al mes sin
    preguntarme"; "págale el arriendo a @casero hasta 1,9 millones; si sube, pregúntame".
 
-## Pendiente de decidir
+## Tarjeta (decidido el 27 nov 2026)
 
-- **Tarjeta virtual por mandato, con permiso de un solo uso:** cuando el agente paga con tarjeta, el
-  emisor le pregunta al motor en cada cobro. Como un datáfono no espera a que un humano apruebe, la
-  aprobación se pide antes y abre una ventana corta para un comercio y un monto.
-- **"Frenar es gratis, soltar cuesta":** el agente puede congelar la tarjeta ante un cobro raro sin
-  preguntar; solo la persona la descongela.
+- **Congelar la tarjeta (va para el domingo).** Principio: *frenar es gratis, soltar cuesta*. El
+  agente puede congelar la tarjeta sin preguntar si ve un cobro raro, porque es un freno temporal y
+  reversible; descongelarla solo lo hace la persona. Los mandatos no evalúan las compras que la
+  persona hace con su tarjeta: esas son suyas.
+- **Tarjeta virtual por mandato, con permiso de un solo uso (extra).** Cuando el agente paga con
+  tarjeta, el emisor le pregunta al motor en cada cobro. Como un datáfono no espera a que un humano
+  apruebe, la aprobación se pide antes y abre una ventana corta para un comercio y un monto.
 - **Pregunta para los mentores:** ¿el proveedor de tarjetas de Belo le deja decidir cada
   autorización en tiempo real?

@@ -24,7 +24,7 @@ interfaz que conoce el resto del código; nada fuera del adaptador importa detal
 | Conversión entre monedas | Simulado, **con precio real** | Usa bid/ask reales; el saldo se mueve en la base |
 | Pagos y transferencias (belotag) | Simulado | Tablas en Postgres |
 | Rendimientos | Simulado | Producto de rendimientos de Belo, con una tasa fija declarada como supuesto. No se usan los vaults de Morpho: el documento de Twin los ubica del lado del crédito |
-| Tarjeta | Pendiente de decidir | Ver "Pendiente de decidir" en [mandatos.md](mandatos.md) |
+| Tarjeta | Simulado | Estado (activa o congelada) y cobros disparados desde el simulador. La tarjeta virtual por mandato es un extra ([mandatos.md](mandatos.md)) |
 
 Nunca datos reales de usuarios (regla del reto). Todos los nombres, belotags y montos son ficticios.
 
@@ -36,6 +36,7 @@ Nunca datos reales de usuarios (regla del reto). Todos los nombres, belotags y m
 - `send(toBelotag, currency, amount, concept)` → pago a otra cuenta
 - `listTransactions(since)` → historial
 - `depositToYield(currency, amount)` / `withdrawFromYield(currency, amount)`
+- `freezeCard()` / `unfreezeCard()`
 
 El puerto solo lo llama el motor, después de un veredicto `auto` o de una aprobación. El agente nunca
 lo llama directo.
