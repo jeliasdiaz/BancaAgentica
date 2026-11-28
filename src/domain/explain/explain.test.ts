@@ -218,7 +218,7 @@ describe("explain(): textos completos", () => {
     const e = explain(record({ kind: "yield_deposit", params: { currency: "COLt", amount: "5500000" }, amountBase: "5500000" }, mandate("boveda"), "executed"));
     expect(e.what).toBe("Moví $5.500.000 a rendimientos.");
     expect(e.why).toBe(
-      "Mover plata entre tus propios saldos está permitido por tu mandato Bóveda y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar.",
+      "Mover plata entre tus propios saldos está permitido por tu mandato Bóveda y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar; hoy COLt rinde 14,23 % anual (fuente: MCP de belo, 2026-11-28).",
     );
   });
 
