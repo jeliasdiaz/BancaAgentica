@@ -187,6 +187,22 @@ describe("mandates MCP server", () => {
     expect(freezes).toHaveLength(1);
   });
 
+  it("a pending operation carries the approval link when the app URL is known", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
+    const client = await connect(await tokenForDemo());
+    process.env.APP_URL = "https://mandatos.example/";
+    try {
+      const pending = payload(
+        await client.callTool({ name: "propose_payment", arguments: { to: "casero", amount: "1800000", reason: "Arriendo de diciembre" } }),
+      );
+      expect(pending.data.status).toBe("pending_approval");
+      expect(pending.data.approvalUrl).toBe(`https://mandatos.example/aprobar/${pending.data.operationId}`);
+      expect(pending.text).toContain(`Link para aprobar: https://mandatos.example/aprobar/${pending.data.operationId}`);
+    } finally {
+      delete process.env.APP_URL;
+    }
+  });
+
   it("lists recent operations, newest first, and filters by status", async () => {
     await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
     const client = await connect(await tokenForDemo());

@@ -1,26 +1,114 @@
 @import "tailwindcss";
 
+/*
+ * Mandatos: a calm, paper-and-ink interface for approving what an agent proposes.
+ * One accent (deep green) belongs to the act of approving; amber marks what waits for the person;
+ * red marks what the mandate stopped. Everything else is ink on paper.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #1a1915;
+  --ink-2: #5b574f;
+  --line: #e2ded5;
+  --line-strong: #cfc9bd;
+  --accent: #0b5d4b;
+  --accent-hover: #094d3e;
+  --accent-ink: #ffffff;
+  --accent-tint: #e3efe9;
+  --wait: #8a4b00;
+  --wait-tint: #fbefd9;
+  --stop: #a3261c;
+  --stop-tint: #fbe6e2;
+  --focus: #0b5d4b;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #121310;
+    --surface: #1b1c18;
+    --ink: #edebe4;
+    --ink-2: #a8a499;
+    --line: #2c2d28;
+    --line-strong: #3c3d37;
+    --accent: #4bb08f;
+    --accent-hover: #5cc29f;
+    --accent-ink: #08140f;
+    --accent-tint: #15291f;
+    --wait: #f0b45c;
+    --wait-tint: #2b2214;
+    --stop: #f28b7f;
+    --stop-tint: #2e1815;
+    --focus: #4bb08f;
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-tint: var(--accent-tint);
+  --color-wait: var(--wait);
+  --color-wait-tint: var(--wait-tint);
+  --color-stop: var(--stop);
+  --color-stop-tint: var(--stop-tint);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+/* Amounts and times line up: tabular figures in the same face, never a monospace costume. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.btn-press {
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease-out;
+}
+.btn-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-press,
+  .btn-press:active {
+    transition: none;
+    transform: none;
+  }
 }

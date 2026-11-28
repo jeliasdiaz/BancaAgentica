@@ -62,9 +62,22 @@ function reply(text: string, data: unknown, isError = false): ToolResult {
   return { content: [{ type: "text", text: `${text}\n\n${JSON.stringify(data, null, 2)}` }], isError };
 }
 
+/** The app's public address: APP_URL, or the production domain Vercel exposes. null when unknown. */
+function appUrl(): string | null {
+  const explicit = process.env.APP_URL?.replace(/\/+$/, "");
+  if (explicit) return explicit;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return vercel ? `https://${vercel}` : null;
+}
+
 function operationReply(result: OperationResult): ToolResult {
-  const lines = [result.explanation, result.nextStep].filter(Boolean).join("\n");
-  return reply(lines, result, result.status === "blocked");
+  // A pending operation carries the link where the person approves it, so the agent can hand it over.
+  const base = result.status === "pending_approval" ? appUrl() : null;
+  const approvalUrl = base ? `${base}/aprobar/${result.operationId}` : null;
+  const lines = [result.explanation, result.nextStep, approvalUrl ? `Link para aprobar: ${approvalUrl}` : null]
+    .filter(Boolean)
+    .join("\n");
+  return reply(lines, approvalUrl ? { ...result, approvalUrl } : result, result.status === "blocked");
 }
 
 function failure(error: unknown): ToolResult {
