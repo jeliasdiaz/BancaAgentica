@@ -80,6 +80,9 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 | `propose_yield_move` | Propuesta | Mover a rendimientos o sacar de ahí |
 | `propose_mandate_change` | Propuesta | (Propuesta 5) Cambiar el mandato; siempre lo firma la persona |
 | `freeze_card` | Freno | Congelar la tarjeta ante un cobro raro; siempre permitido. Descongelar solo lo hace la persona |
+| `list_subscriptions` | Lectura | Suscripciones con su próximo cobro, monto y estado (primer extra) |
+| `propose_subscription_add` | Propuesta | Agregar una suscripción detectada; siempre la confirma la persona |
+| `propose_subscription_cancel` | Propuesta | Cancelar una suscripción; siempre la firma la persona |
 
 ## Propuestas aprobadas (27 nov 2026)
 
@@ -89,10 +92,11 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 2. **Matriz de veredictos** como guion, tests y diapositiva.
 3. **`get_mandate` y rechazos con motivo**, para que cualquier agente explique por qué no pudo.
 4. **Mandatos que vencen y se revocan.**
-5. **Cambiar permisos hablando** (después de 1–4): el agente redacta el cambio, la app lo muestra en
-   lenguaje simple y la persona lo firma. Son permisos para el agente, no presupuestos para el gasto
-   propio de la persona. Ejemplos: "puedes pagar mis suscripciones hasta 80 mil al mes sin
-   preguntarme"; "págale el arriendo a @casero hasta 1,9 millones; si sube, pregúntame".
+5. **Cambiar permisos hablando** (segundo extra, después de las suscripciones): el agente redacta el
+   cambio, la app lo muestra en lenguaje simple y la persona lo firma. Son permisos para el agente, no
+   presupuestos para el gasto propio de la persona. Ejemplos: "avísame tres días antes de cada
+   suscripción"; "si una suscripción sube de precio, recházala y pregúntame"; "págale el arriendo a
+   @casero hasta 1,9 millones; si sube, pregúntame"; "si ves un cobro raro en mi tarjeta, congélala".
 
 ## Tarjeta (decidido el 27 nov 2026)
 
@@ -105,3 +109,30 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
   apruebe, la aprobación se pide antes y abre una ventana corta para un comercio y un monto.
 - **Pregunta para los mentores:** ¿el proveedor de tarjetas de Belo le deja decidir cada
   autorización en tiempo real?
+
+## Suscripciones (primer extra, decidido el 27 nov 2026)
+
+Netflix no espera a que alguien le pague: se cobra solo, con la tarjeta guardada. El valor del agente
+no está en pagar suscripciones sino en **vigilar y frenar** esos cobros automáticos. La regla que lo
+ordena: *tus compras las haces tú y no las tocamos; los cobros automáticos los inicia el comercio, y
+esos sí los vigila tu agente.*
+
+| Qué | Cómo |
+|---|---|
+| Recordatorios | El servidor avisa N días antes de cada cobro (3 por defecto), una vez al día y con reglas fijas, porque el agente no se activa solo |
+| Subida de precio | Si el comercio intenta cobrar más de lo registrado, el cobro se rechaza en el acto y se le pregunta a la persona si acepta el nuevo precio. Si acepta, el siguiente intento del comercio pasa |
+| Cancelar | El agente lo propone y la persona firma; los cobros futuros de ese comercio se rechazan. Frena el cobro, no el contrato: la explicación recuerda cancelar también en el comercio. No deshace cobros que ya pasaron |
+| Detectar | El agente lee los cobros, reconoce el comercio detrás de un texto como "NFLX*NETFLIX.COM" y que se repite cada mes, y propone agregarlo a la lista; la persona confirma |
+| Comercio desconocido | Un cobro automático de un comercio sin suscripción registrada pasa, pero se avisa, y el agente puede proponer agregarlo o cancelarlo |
+
+**Matiz al principio de "frenar es gratis":** los frenos temporales y reversibles (congelar la
+tarjeta, rechazar un cobro que no cuadra con lo registrado) son automáticos; los cortes permanentes
+(cancelar una suscripción) piden firma, porque también cuestan: le quitan el servicio a la persona.
+
+**En la vida real** lo hace el emisor de la tarjeta: Visa (Stop Payment Service) y Mastercard
+(Payment Stop) ya permiten frenar los cobros recurrentes de un comercio. En producción, lo más limpio
+es una tarjeta virtual por suscripción, que solo ese comercio puede usar. En la demo basta con
+bloquear al comercio en la tarjeta simulada.
+
+**Riesgo de pitch:** esto se parece a "controles de tarjeta", algo que Belo podría hacer sin agentes.
+El agente sigue siendo el protagonista: detecta, propone y explica; las reglas cortan.

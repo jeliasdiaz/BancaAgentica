@@ -25,6 +25,7 @@ interfaz que conoce el resto del código; nada fuera del adaptador importa detal
 | Pagos y transferencias (belotag) | Simulado | Tablas en Postgres |
 | Rendimientos | Simulado | Producto de rendimientos de Belo, con una tasa fija declarada como supuesto. No se usan los vaults de Morpho: el documento de Twin los ubica del lado del crédito |
 | Tarjeta | Simulado | Estado (activa o congelada) y cobros disparados desde el simulador. La tarjeta virtual por mandato es un extra ([mandatos.md](mandatos.md)) |
+| Cobros automáticos de comercios (suscripciones) | Simulado | Disparados desde el simulador; el motor los aprueba o rechaza en el acto (primer extra) |
 
 Nunca datos reales de usuarios (regla del reto). Todos los nombres, belotags y montos son ficticios.
 

@@ -64,6 +64,7 @@ la persona aprueba lo pendiente desde el celular.
 | Mandatos | `src/services/mandates.ts` | Crear desde plantilla, versionar, revocar, destinatarios | db |
 | Demo | `src/services/demo.ts` | Sembrar y reiniciar cuentas de demo | db, plantillas |
 | Tarjeta | `src/services/cards.ts` | Estado; congelar (agente o persona) y descongelar (solo persona) | db |
+| Suscripciones | `src/services/subscriptions.ts` | Registrar, cancelar, recordatorios (primer extra) | db |
 | Puerto Belo | `src/adapters/belo/` | Interfaz `BeloPort` y su implementación `SimulatedBelo` sobre Postgres | db |
 | Precios | `src/adapters/prices/` | API pública de Belo, caché de 60 s, foto de respaldo | red |
 | Base de datos | `src/db/` | Esquema Drizzle, cliente, migraciones | Postgres |
@@ -83,6 +84,8 @@ tablas con RLS activo y sin políticas.
 | `mandates` | Mandato versionado: cada cambio crea una versión nueva | `account_id`, `version`, `template`, `rules` (jsonb validado con zod), `status` (`active`, `superseded`, `revoked`), `expires_at`. Un solo `active` por cuenta (índice único parcial) |
 | `agent_connections` | Un token por agente conectado | `account_id`, `label` ("Claude de Jose"), `token_hash` (sha256, único), `last_used_at`, `revoked_at` |
 | `cards` | Tarjeta simulada de la cuenta | `account_id`, `status` (`active` o `frozen`), `frozen_reason`, `frozen_by` (`agent` o `person`), `frozen_at` |
+| `subscriptions` | Suscripciones registradas (primer extra) | `account_id`, `merchant`, `descriptor`, `amount`, `currency`, `day_of_month`, `remind_days_before` (3 por defecto), `status` (`active` o `cancelled`), `cancelled_at` |
+| `notifications` | Avisos en la app: recordatorios, cobros rechazados, solicitudes | `account_id`, `kind`, `title`, `body`, `operation_id`, `created_at`, `read_at` |
 | `operations` | El registro: una fila por propuesta, incluso las bloqueadas | Ver abajo |
 | `heartbeat` | Una fila que el cron diario actualiza para que Supabase no pause el proyecto | `id`, `beat_at` |
 
@@ -92,10 +95,10 @@ Columnas de `operations`:
 |---|---|
 | `id`, `account_id` | Identidad y cuenta |
 | `mandate_id`, `mandate_version` | Con qué versión del mandato se decidió |
-| `initiator`, `agent_connection_id` | Quién la originó: `agent`, `simulator` o `person` |
-| `kind` | `conversion`, `payment`, `yield_deposit`, `yield_withdraw`, `mandate_change`, `income`, `card_charge`, `card_freeze`, `card_unfreeze` |
+| `initiator`, `agent_connection_id` | Quién la originó: `agent`, `simulator`, `person` o `merchant` (cobros automáticos) |
+| `kind` | `conversion`, `payment`, `yield_deposit`, `yield_withdraw`, `mandate_change`, `income`, `card_charge`, `card_freeze`, `card_unfreeze`, `subscription_add`, `subscription_cancel`, `subscription_price_change` |
 | `op_class` | `internal`, `outbound`, `inbound`, `mandate`, `card` (cobro con tarjeta) o `brake` (freno) |
-| `params` | Entradas de la propuesta (montos como strings decimales) |
+| `params` | Entradas de la propuesta (montos como strings decimales). En `card_charge`: comercio, descriptor y `recurring` (cobro automático del comercio o compra de la persona) |
 | `agent_reason` | Motivo declarado por el agente; se muestra como suyo |
 | `amount_base` | Equivalente en la moneda base al evaluar; con esto se suman las ventanas de día y mes |
 | `quote` | Par, `bid`, `ask`, `mid`, `spread`, `source` (`live` o `snapshot`), `fetched_at` |
@@ -154,8 +157,22 @@ a 12 los cubre la firma de la persona.
 
 **Frenos y compras con tarjeta.** Congelar la tarjeta no pasa por las reglas de gasto: es un freno
 temporal y reversible, y siempre está permitido (*frenar es gratis, soltar cuesta*). Descongelarla
-solo lo hace la persona, desde la app. Las compras que la persona hace con su tarjeta no se evalúan:
-se registran, porque son suyas.
+solo lo hace la persona, desde la app. Las compras que la persona hace con su tarjeta no pasan por
+las reglas de gasto, porque son suyas; solo se rechazan si la tarjeta está congelada.
+
+### Cobros con tarjeta (se deciden en el acto)
+
+Un datáfono no espera a un humano: un cobro con tarjeta se aprueba (`auto`) o se rechaza (`blocked`)
+en el momento. Si conviene preguntarle algo a la persona, se crea una solicitud aparte.
+
+| # | Chequeo | Resultado | `code` |
+|---|---|---|---|
+| 1 | Tarjeta congelada | `blocked` | `card_frozen` |
+| 2 | Compra de la persona (no es un cobro automático) | `auto` | `cardholder_purchase` |
+| 3 | Cobro automático de un comercio con la suscripción cancelada | `blocked` | `subscription_cancelled` |
+| 4 | Cobro automático por encima del monto registrado | `blocked`, más una solicitud `subscription_price_change` | `subscription_price_increase` |
+| 5 | Cobro automático dentro del monto registrado | `auto` | `subscription_within_amount` |
+| 6 | Cobro automático de un comercio sin suscripción registrada | `auto`, más un aviso | `unknown_recurring_merchant` |
 
 **Ventanas de día y mes:** se calculan en la zona horaria de la cuenta, no en UTC. Solo suman las
 salidas `executed`; las pendientes se revalidan al aprobarse.
@@ -245,6 +262,21 @@ la ve con `list_operations` o `get_balances`.
 4. Mientras esté congelada, los cobros con tarjeta que dispare el simulador salen rechazados.
 5. Solo la persona la descongela, desde la app (`card_unfreeze`, `initiator: person`).
 
+### H. Suscripciones (primer extra)
+
+- **Recordatorio:** el cron diario revisa las suscripciones activas y crea un aviso N días antes de
+  cada cobro. El simulador puede correr ese mismo trabajo a demanda.
+- **Cobro normal:** el simulador dispara "Netflix cobra 45.000" (`card_charge` con `recurring`); el
+  motor lo aprueba (`subscription_within_amount`) y queda en el registro.
+- **Subida de precio:** "Netflix cobra 55.000" sale rechazado (`subscription_price_increase`), y se
+  crea una solicitud `subscription_price_change` que llega al celular. Si la persona acepta, se
+  actualiza el monto registrado y el siguiente intento del comercio pasa.
+- **Cancelar:** el agente llama `propose_subscription_cancel` (o la persona cancela desde la app);
+  siempre pide firma. La suscripción queda `cancelled` y los cobros futuros de ese comercio se
+  rechazan. La explicación recuerda cancelar también en el comercio.
+- **Detectar:** el agente lee `list_operations`, reconoce un cobro que se repite y llama
+  `propose_subscription_add`; la persona confirma.
+
 ## 7. Servidor MCP
 
 - **Ruta:** `src/app/api/mcp/route.ts`, montada con `mcp-handler` v2 de Vercel (GET y POST, Streamable
@@ -277,6 +309,9 @@ la ve con `list_operations` o `get_balances`.
 | `propose_yield_move` | `direction` (`deposit` o `withdraw`), `currency`, `amount`, `reason`, `idempotency_key?` | Resultado estándar |
 | `propose_mandate_change` | `changes`, `reason` | Resultado estándar (siempre pendiente) |
 | `freeze_card` | `reason` | Resultado estándar. Siempre se ejecuta; no existe herramienta para descongelar |
+| `list_subscriptions` | — | Suscripciones con su próximo cobro, monto y estado |
+| `propose_subscription_add` | `merchant`, `descriptor`, `amount`, `day_of_month`, `reason` | Resultado estándar (siempre pendiente) |
+| `propose_subscription_cancel` | `subscription_id`, `reason` | Resultado estándar (siempre pendiente) |
 
 **Resultado estándar:** `{ operation_id, status, verdict, code, detail, explanation, next_step }`,
 más un texto corto en español para que el agente se lo transmita a la persona.
@@ -291,7 +326,8 @@ Safari).
 | `/` | Saldos, estado de la tarjeta, mandato vigente, aprobaciones pendientes, actividad con explicaciones | Ir a aprobar, descongelar la tarjeta |
 | `/aprobar/[id]` | Qué, cuánto, tasa y costo, regla que pidió la aprobación, motivo del agente, tiempo restante | Aprobar, rechazar |
 | `/mandato` | Plantilla y reglas en lenguaje simple, destinatarios, vencimiento, historial de versiones | Cambiar plantilla, agregar o quitar destinatarios, revocar todo |
-| `/simulador` | Las tres órdenes de la matriz y eventos | Disparar órdenes, "llega un cobro", cobro con tarjeta (normal o raro), reiniciar demo |
+| `/suscripciones` | Suscripciones con su próximo cobro y monto, avisos | Cancelar, aceptar un nuevo precio |
+| `/simulador` | Las tres órdenes de la matriz y eventos | Disparar órdenes, "llega un cobro", cobro con tarjeta (normal o raro), cobros de suscripciones (normal, con subida, comercio nuevo), correr recordatorios, reiniciar demo |
 | `/conectar` | Agentes conectados e instrucciones para Claude.ai y Claude Code | Crear token, desconectar agente |
 
 - **Actualización:** consulta cada 2 s de pendientes y actividad. Mejora posible: Realtime Broadcast de
@@ -342,6 +378,7 @@ Ejemplos:
 | Cifras inventadas | Las explicaciones salen del registro |
 | Abuso del link público | Tope de propuestas por minuto por token |
 | El agente suelta lo que frenó | No hay herramienta para descongelar; solo la persona, desde la app |
+| El agente corta un servicio sin permiso | Cancelar una suscripción siempre pide la firma de la persona |
 
 ## 12. Despliegue y configuración
 
@@ -359,8 +396,8 @@ Ejemplos:
   | `SESSION_SECRET` | Firmar la cookie de la demo |
   | `CRON_SECRET` | Proteger la ruta del cron |
 
-- **Cron diario** (Vercel Cron) a `/api/cron/keepalive`: actualiza la fila de `heartbeat` para que
-  Supabase no pause el proyecto.
+- **Cron diario** (Vercel Cron) a `/api/cron/daily`: actualiza la fila de `heartbeat` para que
+  Supabase no pause el proyecto y crea los recordatorios de suscripciones del día.
 - **Repo público al final:** ningún secreto en el historial; `.env*` está ignorado.
 
 ## 13. Estructura de carpetas
@@ -373,11 +410,12 @@ src/
     mandato/page.tsx          plantilla, reglas, destinatarios, revocar
     simulador/page.tsx        órdenes de la matriz y eventos
     conectar/page.tsx         tokens e instrucciones para conectar agentes
+    suscripciones/page.tsx    suscripciones, próximos cobros y avisos
     api/
       mcp/route.ts            servidor MCP (mcp-handler)
       demo/route.ts           crear o reiniciar cuenta de demo
       operations/route.ts     pendientes y actividad (para la consulta cada 2 s)
-      cron/keepalive/route.ts
+      cron/daily/route.ts     latido para Supabase y recordatorios
   domain/
     engine/
       evaluate.ts             el motor: puro, sin I/O
@@ -391,6 +429,7 @@ src/
     mandates.ts               crear, versionar, revocar, destinatarios
     demo.ts                   sembrar cuentas de demo
     cards.ts                  estado de la tarjeta, congelar y descongelar
+    subscriptions.ts          registrar, cancelar, recordatorios
   adapters/
     belo/port.ts              interfaz BeloPort
     belo/simulated.ts         implementación sobre Postgres
@@ -407,7 +446,8 @@ drizzle/                      migraciones
 
 ## 14. Pruebas
 
-- **Motor (obligatorio):** Vitest. Un test por celda de la matriz, más casos borde: salidas a las
+- **Motor (obligatorio):** Vitest. Un test por celda de la matriz y por fila de la tabla de cobros
+  con tarjeta, más casos borde: salidas a las
   23:59 y a las 00:01 hora local, mandato vencido, mandato revocado, spread justo en el límite, saldo
   insuficiente, obligación fuera de su ventana de días.
 - **Explicaciones:** comparación del texto generado contra el esperado.
@@ -426,6 +466,9 @@ drizzle/                      migraciones
   3. Transacción: marcarla `executed` o `failed`.
 
   Una tarea de conciliación revisa las que quedaron en `executing`.
+- Cobros con tarjeta: el procesador de la tarjeta de Belo le preguntaría al motor en cada cobro
+  (autorización en tiempo real), o se usarían los servicios de las redes para frenar cobros
+  recurrentes (Visa Stop Payment Service, Mastercard Payment Stop).
 - No cambian: el motor, los mandatos, el MCP hacia los agentes, la interfaz ni las explicaciones.
 
 ## 16. Limitaciones conocidas (se dicen en el pitch)
@@ -450,4 +493,5 @@ Primero algo feo que funcione de principio a fin; después se profundiza.
 6. Deploy en Vercel y conexión desde Claude.ai.
 7. Resto de herramientas, simulador, explicaciones completas, revocar y vencer, congelar la tarjeta,
    `/conectar`.
-8. Extras: propuesta 5, segundo cliente, tarjeta virtual.
+8. Extras, en orden: suscripciones, cambiar permisos hablando (propuesta 5), segundo cliente,
+   tarjeta virtual.

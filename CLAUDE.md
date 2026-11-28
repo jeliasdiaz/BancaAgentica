@@ -10,6 +10,7 @@ Repositorio público.
 
 | Qué | Dónde |
 |---|---|
+| **Propuesta final: todo lo decidido, en un solo lugar** | [docs/propuesta.md](docs/propuesta.md) |
 | Brief del reto y criterios de evaluación | [docs/reto.md](docs/reto.md) |
 | El problema y el reencuadre a mandatos | [docs/problema.md](docs/problema.md) |
 | Diseño de los mandatos: reglas, plantillas, matriz, herramientas MCP | [docs/mandatos.md](docs/mandatos.md) |
@@ -44,8 +45,10 @@ Repositorio público.
 
 Una cuenta de demo, tres plantillas de mandato (Freelancer, Escudo, Bóveda) y la matriz de
 veredictos funcionando de punta a punta: el Claude de Jose conectado por MCP, aprobaciones desde el
-celular, explicaciones y congelar la tarjeta (*frenar es gratis, soltar cuesta*). Prioridad: propuestas 1 a 4 de [docs/mandatos.md](docs/mandatos.md); la 5
-(cambiar permisos hablando) va después.
+celular, explicaciones y congelar la tarjeta (*frenar es gratis, soltar cuesta*).
+
+Prioridad: propuestas 1 a 4 de [docs/mandatos.md](docs/mandatos.md). Extras, en orden: suscripciones,
+cambiar permisos hablando, segundo cliente y tarjeta virtual.
 
 ## Stack
 
