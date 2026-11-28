@@ -109,6 +109,22 @@ describe("mandates MCP server", () => {
     expect((await bad).status).toBe(401);
   });
 
+  it("works with a request that is not the global Request class (as inside Next)", async () => {
+    const token = await tokenForDemo();
+    // Same shape as Next's incoming request, but not an instance of the global Request.
+    const foreign = {
+      url: `${URL_MCP}/${token}`,
+      method: "POST",
+      headers: new Headers({ "content-type": "application/json", accept: "application/json, text/event-stream" }),
+      body: new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })).body,
+    } as unknown as Request;
+    const res = await withPathToken(handler)(foreign, token);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("get_mandate");
+    const bad = await withPathToken(handler)({ ...foreign, body: null } as unknown as Request, "bm_invented");
+    expect(bad.status).toBe(401);
+  });
+
   it("accepts MCP_DEMO_TOKEN for the demo account", async () => {
     process.env.MCP_DEMO_TOKEN = "demo-token-for-tests-0123456789";
     const client = await connect(process.env.MCP_DEMO_TOKEN);

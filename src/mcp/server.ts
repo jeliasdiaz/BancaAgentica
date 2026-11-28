@@ -63,7 +63,17 @@ export function withPathToken(handler: WebHandler) {
   return (req: Request, token: string) => {
     const headers = new Headers(req.headers);
     headers.set("authorization", `Bearer ${token}`);
-    return handler(new Request(req, { headers }));
+    // Rebuild from parts instead of `new Request(req, ...)`: inside Next the incoming request is not
+    // the global Request class, and passing it as the first argument fails with "Invalid URL" (500).
+    const hasBody = req.method !== "GET" && req.method !== "HEAD";
+    return handler(
+      new Request(req.url, {
+        method: req.method,
+        headers,
+        body: hasBody ? req.body : undefined,
+        ...(hasBody ? { duplex: "half" } : {}),
+      } as RequestInit),
+    );
   };
 }
 
