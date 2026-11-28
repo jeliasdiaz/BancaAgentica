@@ -32,6 +32,14 @@ describe("fake services", () => {
     expect(overview.mandate.recipients.map((r) => r.belotag)).toContain("casero");
   });
 
+  it("the next step of a pending approval ends in a single period (no 'a. m..')", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
+    const result = await services.proposeOperation(DEMO_ACCOUNT_ID, { proposal: rent, reason: "Arriendo de diciembre", initiator: "agent" });
+    expect(result.status).toBe("pending_approval");
+    expect(result.nextStep).toMatch(/^La persona puede aprobarla en la app hasta las .*[^.]\.$/);
+    expect(result.nextStep).not.toContain("..");
+  });
+
   it("pays the rent on its own with Freelancer (obligation within its window)", async () => {
     const result = await services.proposeOperation(DEMO_ACCOUNT_ID, { proposal: rent, reason: "Arriendo de diciembre", initiator: "agent" });
     expect(result).toMatchObject({ status: "executed", verdict: "auto", code: "obligation_within_limits", nextStep: null });

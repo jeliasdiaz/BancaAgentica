@@ -742,7 +742,8 @@ function nextStepFor(op: StoredOperation, timezone: string): string | null {
     const until = new Intl.DateTimeFormat("es-CO", { timeZone: timezone, hour: "numeric", minute: "2-digit" }).format(
       new Date(op.approvalExpiresAt),
     );
-    return `La persona tiene que aprobarla en la app antes de las ${until}.`;
+    // "a. m." already ends in a period: keep the time at the end of the sentence, not before another period.
+    return `La persona puede aprobarla en la app hasta las ${until}`;
   }
   if (op.status !== "blocked") return null;
   switch (op.verdictCode) {
