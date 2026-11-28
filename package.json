@@ -15,8 +15,10 @@
     "db:check": "node scripts/db-check.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
+    "mcp-handler": "^2.4.0",
     "next": "16.4.6",
     "postgres": "^4.1.1",
     "react": "19.3.0",
@@ -25,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
