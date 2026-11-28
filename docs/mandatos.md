@@ -79,7 +79,8 @@ Cada celda es un test del motor. Si una celda cambia, cambia el guion.
 | `get_operation` | Lectura | Estado de una propuesta: pendiente, aprobada, ejecutada, rechazada, vencida |
 | `propose_conversion` | Propuesta | Convertir entre monedas |
 | `propose_payment` | Propuesta | Pagar a un belotag |
-| `propose_yield_move` | Propuesta | Mover a rendimientos o sacar de ahí |
+| `estimate_yield` | Lectura | Estima cuánto rinde el saldo al año con la tasa real |
+| `propose_yield_move` | Propuesta (simulada) | Mover a rendimientos o sacar de ahí; simulado, belo real aún no mueve plata a alcancías |
 | `propose_mandate_change` | Propuesta | (Propuesta 5) Cambiar el mandato; siempre lo firma la persona |
 | `freeze_card` | Freno | Congelar la tarjeta ante un cobro raro; siempre permitido. Descongelar solo lo hace la persona |
 | `list_subscriptions` | Lectura | Suscripciones con su próximo cobro, monto y estado (primer extra) |

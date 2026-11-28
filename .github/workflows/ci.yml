@@ -18,3 +18,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Vercel only builds Jose's commits, so for everyone else's PRs this is the only build check.
+      - run: npm run build

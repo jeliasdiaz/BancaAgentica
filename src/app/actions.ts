@@ -5,7 +5,8 @@ import { currentAccount } from "@/server/current-account";
 import { getServices, ServiceError } from "@/services";
 
 // Only the person acts here (the agent never reaches these): approve, reject, unfreeze.
-// The account always comes from the session cookie, never from the form.
+// The account always comes from the session cookie, never from the form, and every action checks
+// here that this browser may decide: hiding the buttons is a courtesy, this is the rule.
 
 export type DecisionState = { error: string | null };
 
@@ -17,7 +18,8 @@ export async function decideOperation(_prev: DecisionState, formData: FormData):
   if (!UUID_RE.test(operationId) || (decision !== "approve" && decision !== "reject")) {
     return { error: "No entendimos qué decidiste. Vuelve a intentarlo." };
   }
-  const { accountId } = await currentAccount();
+  const { accountId, canDecide } = await currentAccount();
+  if (!canDecide) return { error: "En la cuenta compartida solo decide su dueño." };
   const services = getServices();
   try {
     if (decision === "approve") await services.approveOperation(accountId, operationId);
@@ -32,7 +34,8 @@ export async function decideOperation(_prev: DecisionState, formData: FormData):
 }
 
 export async function unfreezeCard(): Promise<void> {
-  const { accountId } = await currentAccount();
+  const { accountId, canDecide } = await currentAccount();
+  if (!canDecide) return;
   await getServices().unfreezeCard(accountId);
   revalidatePath("/");
 }

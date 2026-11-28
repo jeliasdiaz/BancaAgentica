@@ -7,6 +7,8 @@ import { getServices } from "@/services";
 // In db mode it also says which Supabase project DATABASE_URL points to (the project ref, never the
 // password), how many migrations that database has, whether the latest column exists, and the
 // Postgres message behind a failure. So "is production on the right database?" is read, not guessed.
+// Those diagnostic details (project ref and Postgres messages) are only returned to a caller that sends
+// `Authorization: Bearer <CRON_SECRET>`; the public answer keeps the mode, commit and status.
 
 /** The project ref from the pooler user ("postgres.<ref>") or the direct host ("db.<ref>.supabase.co"). */
 function projectRef(url: string | undefined): string | null {
@@ -29,8 +31,15 @@ function messageOf(error: unknown): string {
   return text.replace(/postgres(ql)?:\/\/[^\s]+/g, "postgresql://…").slice(0, 300);
 }
 
-export async function GET() {
+/** True when the caller proves it knows CRON_SECRET (same header Vercel Cron sends). */
+function isOperator(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  return Boolean(secret) && request.headers.get("authorization") === `Bearer ${secret}`;
+}
+
+export async function GET(request: Request) {
   await connection();
+  const detailed = isOperator(request);
   const services = process.env.SERVICES ?? "fake";
   const body: Record<string, unknown> = { services, commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null };
 
@@ -39,11 +48,11 @@ export async function GET() {
     body.demoAccount = "ok";
   } catch (error) {
     body.demoAccount = "error";
-    body.error = messageOf(error);
+    if (detailed) body.error = messageOf(error);
   }
 
   if (services === "db") {
-    body.dbProject = projectRef(process.env.DATABASE_URL);
+    if (detailed) body.dbProject = projectRef(process.env.DATABASE_URL);
     try {
       const db = getDb();
       const migrations = await db.execute(sql`select count(*)::int as n from drizzle.__drizzle_migrations`);
@@ -53,7 +62,7 @@ export async function GET() {
       body.migrations = (migrations as unknown as { n: number }[])[0]?.n ?? null;
       body.operationsSeq = ((seq as unknown as { n: number }[])[0]?.n ?? 0) > 0;
     } catch (error) {
-      body.dbCheck = messageOf(error);
+      body.dbCheck = detailed ? messageOf(error) : "error";
     }
   }
 

@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "@/services/fake";
-import { readSession, resolveAccount, SESSION_MAX_AGE_SECONDS, sessionCookie, sessionSecret, signSession } from "./session";
+import {
+  normalizeKey,
+  ownerKey,
+  readSession,
+  resolveAccount,
+  SESSION_MAX_AGE_SECONDS,
+  sessionCookie,
+  sessionSecret,
+  signOwnerSession,
+  signSession,
+} from "./session";
 
 const SECRET = "test-secret-0123456789abcdef";
 const NOW = Date.UTC(2026, 10, 28, 15, 0, 0);
+const KEY = "owner-key-for-tests-0123456789";
+const LOOK_ONLY = { accountId: DEMO_ACCOUNT_ID, shared: true, canDecide: false };
 
 describe("demo session cookie", () => {
   it("round-trips the account id", () => {
@@ -38,11 +50,44 @@ describe("demo session cookie", () => {
   it("resolves to the session's account, or to the shared demo account when it is invalid or gone", async () => {
     const services = createFakeServices();
     const { accountId } = await services.createDemoAccount();
-    expect(await resolveAccount(services, signSession(accountId, SECRET), SECRET)).toEqual({ accountId, shared: false });
-    expect(await resolveAccount(services, undefined, SECRET)).toEqual({ accountId: DEMO_ACCOUNT_ID, shared: true });
-    expect(await resolveAccount(services, signSession("vanished", SECRET), SECRET)).toEqual({
-      accountId: DEMO_ACCOUNT_ID,
-      shared: true,
+    expect(await resolveAccount(services, signSession(accountId, SECRET), SECRET, KEY)).toEqual({
+      accountId,
+      shared: false,
+      canDecide: true,
     });
+    expect(await resolveAccount(services, undefined, SECRET, KEY)).toEqual(LOOK_ONLY);
+    expect(await resolveAccount(services, signSession("vanished", SECRET), SECRET, KEY)).toEqual(LOOK_ONLY);
+  });
+
+  it("only a cookie marked with the current OWNER_KEY decides on the shared account", async () => {
+    const services = createFakeServices();
+    const owner = signOwnerSession(KEY, SECRET);
+    expect(await resolveAccount(services, owner, SECRET, KEY)).toEqual({ ...LOOK_ONLY, canDecide: true });
+    // The cookie does not contain the key.
+    expect(Buffer.from(owner.split(".")[0], "base64url").toString()).not.toContain(KEY);
+
+    // A signed cookie for "demo" without the mark, one from a rotated key, one signed with another secret.
+    expect(await resolveAccount(services, signSession(DEMO_ACCOUNT_ID, SECRET), SECRET, KEY)).toEqual(LOOK_ONLY);
+    expect(await resolveAccount(services, owner, SECRET, "another-owner-key-0123456789")).toEqual(LOOK_ONLY);
+    expect(await resolveAccount(services, signOwnerSession(KEY, "another-secret-0123456789"), SECRET, KEY)).toEqual(LOOK_ONLY);
+    // An owner cookie past its age.
+    const old = signOwnerSession(KEY, SECRET, Date.now() - (SESSION_MAX_AGE_SECONDS + 60) * 1000);
+    expect(await resolveAccount(services, old, SECRET, KEY)).toEqual(LOOK_ONLY);
+  });
+
+  it("finds the key in what people paste: spaces, quotes, the label or the whole link", () => {
+    const link = `https://banca-agentica.vercel.app/entrar#${KEY}`;
+    for (const pasted of [`${KEY} `, `  ${KEY}\n`, `"${KEY}"`, `OWNER_KEY: ${KEY} `, `OWNER_KEY=${KEY}`, link, `OWNER_KEY: ${KEY} \nLink: ${link}`]) {
+      expect(normalizeKey(pasted)).toBe(KEY);
+      expect(ownerKey({ OWNER_KEY: pasted })).toBe(KEY);
+    }
+    expect(normalizeKey(`${KEY}x`)).not.toBe(KEY);
+  });
+
+  it("fails closed: without OWNER_KEY, or with a short one, nobody decides on the shared account", async () => {
+    expect(ownerKey({})).toBeNull();
+    expect(ownerKey({ OWNER_KEY: "short" })).toBeNull();
+    expect(ownerKey({ OWNER_KEY: KEY })).toBe(KEY);
+    expect(await resolveAccount(createFakeServices(), signOwnerSession(KEY, SECRET), SECRET, null)).toEqual(LOOK_ONLY);
   });
 });
