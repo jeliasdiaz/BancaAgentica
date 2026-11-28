@@ -299,6 +299,65 @@ describe("10. obligaciones y hora local", () => {
   });
 });
 
+describe("plantilla Freelancer (issue #44)", () => {
+  it("su tope automático es de $500.000 por operación y por día", () => {
+    const rules = rulesFromTemplate("freelancer", CREATED);
+    expect(rules.auto_limit).toEqual({ outbound_per_operation: "500000", outbound_per_day: "500000" });
+  });
+
+  it("un arriendo de $1.950.000 pide aprobación (pasa el máximo de la obligación)", () => {
+    const r = run(pay("casero", "1950000"), mandate("freelancer"));
+    expect([r.verdict, r.code]).toEqual(["needs_approval", "above_auto_limit"]);
+  });
+
+  it("el arriendo de $1.900.000 exacto sigue saliendo solo", () => {
+    expect(run(pay("casero", "1900000"), mandate("freelancer")).code).toBe("obligation_within_limits");
+  });
+
+  it("un pago común de $500.000 pasa solo y uno de $500.001 pide aprobación", () => {
+    expect(run(pay("supermercado", "500000"), mandate("freelancer")).code).toBe("within_auto_limit");
+    expect(run(pay("supermercado", "500001"), mandate("freelancer")).code).toBe("above_auto_limit");
+  });
+
+  it("el tope diario de $500.000 suma lo ya pagado hoy", () => {
+    const r = run(pay("supermercado", "200001"), mandate("freelancer"), { outboundToday: "300000" });
+    expect(r.code).toBe("above_auto_limit");
+  });
+});
+
+describe("reserva = gastos fijos de la cuenta, no las obligaciones de la plantilla", () => {
+  // Bóveda no tiene obligaciones: si la reserva dependiera de ellas, valdría 0.
+  it("Bóveda respeta la reserva con gastos fijos de la cuenta", () => {
+    const r = run(deposit("5500001"), mandate("boveda"), { monthlyFixedExpenses: "2500000" });
+    expect(r.code).toBe("exceeds_surplus");
+    expect(r.detail).toMatchObject({ reserve: "2500000", surplus: "5500000" });
+  });
+
+  it("Bóveda con gastos fijos de $2.500.000 deja depositar exactamente el excedente", () => {
+    expect(run(deposit("5500000"), mandate("boveda")).code).toBe("internal_within_mandate");
+  });
+
+  it("cambiar los gastos fijos de la cuenta cambia la reserva (no las obligaciones del mandato)", () => {
+    const m = mandate("freelancer"); // tiene una obligación de $1.900.000
+    const r = run(deposit("7000000"), m, { monthlyFixedExpenses: "1000000" });
+    expect(r.code).toBe("internal_within_mandate"); // reserva 1 M, excedente 7 M
+    expect(run(deposit("7000001"), m, { monthlyFixedExpenses: "1000000" }).code).toBe("exceeds_surplus");
+  });
+
+  it("sin gastos fijos (0) la reserva es 0 y se puede depositar todo el disponible", () => {
+    expect(run(deposit("8000000"), mandate("boveda"), { monthlyFixedExpenses: "0" }).code).toBe(
+      "internal_within_mandate",
+    );
+  });
+
+  it("la reserva se prorratea por los días del mandato (15 días = la mitad)", () => {
+    const m = mandate("boveda", { reserve: { days_of_fixed_expenses: 15 } });
+    const r = run(deposit("6750001"), m);
+    expect(r.code).toBe("exceeds_surplus");
+    expect(r.detail.reserve).toBe("1250000");
+  });
+});
+
 describe("14. cambio de mandato", () => {
   const change: Proposal = { kind: "mandate_change", params: { rules: rulesFromTemplate("escudo", CREATED) } };
 

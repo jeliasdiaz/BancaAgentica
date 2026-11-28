@@ -10,6 +10,8 @@ type TemplateDefinition = {
 };
 
 // Valores de docs/mandatos.md (plantillas) y docs/arquitectura.md §5 (Freelancer en JSON).
+// Freelancer: decisión de Wilmar (issue #44), el tope automático baja a 500.000; el arriendo
+// sigue saliendo solo por la regla de obligaciones hasta 1.900.000.
 // SUPUESTOS que los documentos no fijan: tope mensual de Escudo y Bóveda, reserva de Escudo
 // (no puede usar rendimientos, así que no se aplica) y vencimiento a 90 días de creado.
 export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
@@ -17,11 +19,11 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
     id: "freelancer",
     name: "Freelancer",
     summary:
-      "Paga sus gastos fijos solo, convierte y mueve a rendimientos lo que sobra. Pide aprobación por encima de $2.000.000 al día.",
+      "Paga tu arriendo solo hasta $1.900.000 y otros pagos de hasta $500.000 por operación y por día. Convierte y mueve a rendimientos lo que sobra. Lo que pase de eso lo apruebas tú.",
     expiresInDays: 90,
     rules: {
       scope: ["conversion", "payment", "yield_deposit", "yield_withdraw"],
-      auto_limit: { outbound_per_operation: "2000000", outbound_per_day: "2000000" },
+      auto_limit: { outbound_per_operation: "500000", outbound_per_day: "500000" },
       hard_limit: { outbound_per_month: "6000000" },
       obligations: [{ recipient: "casero", max_amount: "1900000", day_of_month: 5, window_days: 3 }],
       reserve: { days_of_fixed_expenses: 30 },
