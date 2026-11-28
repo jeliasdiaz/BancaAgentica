@@ -71,9 +71,10 @@ Permiten integrar crédito en moneda local del lado de quien toma el préstamo.
 > Pools y vaults son de protocolos de terceros, independientes de Twin. Cualquier rendimiento lo
 > determinan esos protocolos, no Twin.
 
-**[Nota]** Las stablecoins **no generan rendimiento** por sí mismas (aviso legal). Si el agente
-"pone a rendir" la plata, en la UI y en las explicaciones hay que decir que el rendimiento viene de
-un vault de terceros, con su riesgo. Esto es material para la transparencia, no un detalle.
+**[Nota]** Las stablecoins **no generan rendimiento** por sí mismas (aviso legal). En este proyecto
+los rendimientos se modelan como el producto de rendimientos de Belo, no como estos vaults: el
+documento los ubica del lado del crédito ("del lado de quien toma el préstamo"). La explicación
+siempre dice de dónde sale el rendimiento y que tiene riesgo.
 
 ## Bridges (LayerZero V2, OFT)
 Activo hoy solo para **ARGt** entre Arbitrum, Base, Polygon y Ethereum. Otros tokens/rutas: consultar
