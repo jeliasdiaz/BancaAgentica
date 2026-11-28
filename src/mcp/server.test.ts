@@ -2,7 +2,8 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Services } from "@/services/contracts";
 import { createFakeServices, DEMO_ACCOUNT_ID } from "@/services/fake";
-import { createMandateMcpHandler, tokenFromPath } from "./server";
+import { createRateLimiter } from "./rate-limit";
+import { createMandateMcpHandler, SERVER_INSTRUCTIONS, tokenFromPath } from "./server";
 
 // End to end: the official MCP client talks to the real handler, in memory (no network).
 const URL_MCP = "http://localhost/api/mcp";
@@ -13,7 +14,8 @@ let handler: (req: Request) => Promise<Response> | Response;
 
 beforeEach(() => {
   services = createFakeServices({ now: () => RENT_DAY });
-  handler = createMandateMcpHandler(services);
+  // A fresh cap per test, so proposals in one test never count in another.
+  handler = createMandateMcpHandler(services, { limiter: createRateLimiter({ limit: 10 }) });
 });
 
 afterEach(() => {
@@ -72,7 +74,17 @@ describe("mandates MCP server", () => {
     expect(mandate.text).toContain("@casero");
 
     const balances = payload(await client.callTool({ name: "get_balances", arguments: {} }));
-    expect(balances.text).toContain("$8.000.000");
+    expect(balances.text).toContain("$8.000.000 COLt");
+    expect(balances.text).toContain("Moneda base: COLt (pesos colombianos)");
+  });
+
+  it("names the base currency, so «pesos» is never guessed", async () => {
+    const client = await connect(await tokenForDemo());
+    const mandate = payload(await client.callTool({ name: "get_mandate", arguments: {} }));
+    expect(mandate.text).toContain("moneda base: COLt (pesos colombianos)");
+    expect(mandate.data.baseCurrency).toBe("COLt");
+    expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
+    expect(SERVER_INSTRUCTIONS).toContain("freeze_card");
   });
 
   it("pays the rent end to end and the operation can be read back", async () => {
@@ -107,7 +119,9 @@ describe("mandates MCP server", () => {
     const client = await connect(await tokenForDemo());
     const quote = payload(await client.callTool({ name: "get_quote", arguments: { from: "USDT", to: "COLt", amount: "100" } }));
     expect(quote.data).toMatchObject({ from: "USDT", to: "COLt", amountIn: "100" });
-    expect(quote.text).toContain("Spread:");
+    // The person-facing cost and the pair's spread are told apart, so they do not read as a contradiction.
+    expect(quote.text).toMatch(/Costo de convertir frente al precio medio: \$[\d.]+ \(\d+,\d{2} %\)/);
+    expect(quote.text).toContain("no lo que cuesta esta conversión");
     expect(quote.text).toContain("no mueve plata");
 
     // COLt → USDT: the rate reads "1 USDT = $…", never "0,00 USDT".
@@ -192,6 +206,37 @@ describe("mandates MCP server", () => {
 
     const none = payload(await client.callTool({ name: "list_operations", arguments: { status: "expired" } }));
     expect(none.data.operations).toEqual([]);
+  });
+
+  it("caps proposals per minute per token, and never caps the brake", async () => {
+    let now = 0;
+    handler = createMandateMcpHandler(services, { limiter: createRateLimiter({ limit: 2, now: () => now }) });
+    const client = await connect(await tokenForDemo());
+    const pay = () =>
+      client.callTool({ name: "propose_payment", arguments: { to: "casero", amount: "100000", reason: "Abono al arriendo" } });
+
+    expect((await pay()).isError).toBeFalsy();
+    expect((await pay()).isError).toBeFalsy();
+    const capped = await pay();
+    expect(capped.isError).toBe(true);
+    expect(payload(capped).data).toMatchObject({ error: "rate_limited", limitPerMinute: 2, retryAfterSeconds: 60 });
+    expect(payload(capped).text).toContain("No se registró ni se ejecutó nada");
+    expect(await services.listOperations(DEMO_ACCOUNT_ID)).toHaveLength(2);
+
+    // Freezing the card is a brake: it is never capped.
+    const frozen = payload(await client.callTool({ name: "freeze_card", arguments: { reason: "Cobro raro" } }));
+    expect(frozen.data).toMatchObject({ status: "executed" });
+
+    // Another agent has its own count.
+    const other = await connect(await tokenForDemo());
+    const otherPay = await other.callTool({
+      name: "propose_payment",
+      arguments: { to: "casero", amount: "100000", reason: "Abono al arriendo" },
+    });
+    expect(otherPay.isError).toBeFalsy();
+
+    now += 60_000;
+    expect((await pay()).isError).toBeFalsy();
   });
 
   it("accepts the token in the path (/api/mcp/<token>) without an Authorization header", async () => {

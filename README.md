@@ -41,6 +41,7 @@ npm run dev                  # http://localhost:3000
 | `CRON_SECRET` | Proteger la ruta del cron |
 | `SERVICES` | `fake` (por defecto, en memoria) o `db` (Postgres, cuando exista: #9) |
 | `MCP_DEMO_TOKEN` | Token fijo (24 caracteres o más) para conectar un agente a la cuenta demo mientras llega `/conectar` (#27). Solo funciona con `SERVICES=fake` |
+| `MCP_PROPOSALS_PER_MINUTE` | Tope de propuestas por minuto por agente (por defecto 10). Congelar la tarjeta no cuenta |
 
 ## Conectar un agente por MCP
 

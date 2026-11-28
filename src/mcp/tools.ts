@@ -10,6 +10,7 @@ import {
   type ProposalInput,
   type Services,
 } from "@/services/contracts";
+import type { RateLimiter } from "./rate-limit";
 
 // MCP tools: the agent's door to the mandate engine (docs/arquitectura.md §7).
 // Reading tools are free; proposals go through the engine; freezing the card is the only action that
@@ -79,12 +80,41 @@ function rateText(from: string, to: string, rate: string): string {
 
 function quoteText(q: Quote): string {
   const source = q.source === "live" ? "precio en vivo de Belo" : "foto de precios de Belo";
+  // Same share as explain(): cost over what the person would get at the mid price.
+  const atMid = dec(q.amountOut).plus(q.cost);
+  const share = formatPercent(atMid.gt(0) ? dec(q.cost).div(atMid) : 0);
   return [
     `Cotización: ${formatAmount(q.amountIn, q.from)} → ${formatAmount(q.amountOut, q.to)}.`,
     `Tasa: ${rateText(q.from, q.to, q.rate)} (precio medio: ${rateText(q.from, q.to, q.midRate)}).`,
-    `Spread: ${formatPercent(q.spread)}; costo frente al precio medio: ${formatAmount(q.cost, q.to)}.`,
+    `Costo de convertir frente al precio medio: ${formatAmount(q.cost, q.to)} (${share}).`,
+    `Aparte, el spread entre compra y venta del par es ${formatPercent(q.spread)}: es la cifra que compara el spread máximo del mandato, no lo que cuesta esta conversión.`,
     `Fuente: ${source}, ${q.fetchedAt}. Es solo una cotización: no mueve plata.`,
   ].join(" ");
+}
+
+/** What people call each currency, so "pesos" is never guessed (COLt and ARS are both pesos). */
+const CURRENCY_NAMES: Record<string, string> = {
+  COLt: "pesos colombianos",
+  ARGt: "pesos argentinos (tokenizados)",
+  ARS: "pesos argentinos",
+  MEXt: "pesos mexicanos",
+  CHLt: "pesos chilenos",
+  BRAt: "reales brasileños",
+  PERt: "soles peruanos",
+  BOLt: "bolivianos",
+  USDT: "dólares (USDT)",
+  USDC: "dólares (USDC)",
+};
+
+function currencyLabel(code: string): string {
+  const name = CURRENCY_NAMES[code];
+  return name ? `${code} (${name})` : code;
+}
+
+/** "$8.000.000 COLt": the "$" alone does not say which peso. */
+function amountWithCode(value: string, code: string): string {
+  const text = formatAmount(value, code);
+  return text.endsWith(code) ? text : `${text} ${code}`;
 }
 
 /** The record without the heavy parts, so a list stays readable for the agent. */
@@ -102,12 +132,21 @@ function operationSummary(op: OperationRecord) {
   };
 }
 
+/** One count per agent token: its connection, or the account for the fixed demo token. */
+function limiterKey({ accountId, connectionId }: Caller): string {
+  return connectionId ?? `account:${accountId}`;
+}
+
 export function registerTools(
   server: McpServer,
   services: Services,
   callerOf: (authExtra: Record<string, unknown> | undefined) => Caller,
+  limiter: RateLimiter,
 ) {
-  /** Every proposal goes through the engine the same way; the agent never picks the verdict. */
+  /**
+   * Every proposal goes through the engine the same way; the agent never picks the verdict.
+   * Proposals count against the per-minute cap; reading and freezing the card do not.
+   */
   async function propose(
     authExtra: Record<string, unknown> | undefined,
     proposal: ProposalInput,
@@ -115,7 +154,16 @@ export function registerTools(
     key?: string,
   ): Promise<ToolResult> {
     try {
-      const { accountId, connectionId } = callerOf(authExtra);
+      const caller = callerOf(authExtra);
+      const { accountId, connectionId } = caller;
+      const decision = limiter.take(limiterKey(caller));
+      if (!decision.ok) {
+        return reply(
+          `Llegaste al tope de ${limiter.limit} propuestas por minuto para este agente. No se registró ni se ejecutó nada. Espera ${decision.retryAfterSeconds} s y vuelve a intentarlo.`,
+          { error: "rate_limited", limitPerMinute: limiter.limit, retryAfterSeconds: decision.retryAfterSeconds },
+          true,
+        );
+      }
       const result = await services.proposeOperation(accountId, {
         proposal,
         reason,
@@ -141,10 +189,10 @@ export function registerTools(
     async (_args, ctx) => {
       try {
         const { accountId } = callerOf(ctx.http?.authInfo?.extra);
-        const mandate = await services.getMandate(accountId);
+        const { mandate, account } = await services.getAccountOverview(accountId);
         const recipients = mandate.recipients.map((r) => `@${r.belotag}`).join(", ") || "ninguno";
-        const text = `Mandato ${mandate.template} (versión ${mandate.version}, ${mandate.status}). Vence: ${mandate.expiresAt ?? "nunca"}. Puedes proponer: ${mandate.rules.scope.join(", ")}. Destinatarios permitidos: ${recipients}.`;
-        return reply(text, mandate);
+        const text = `Mandato ${mandate.template} (versión ${mandate.version}, ${mandate.status}). Vence: ${mandate.expiresAt ?? "nunca"}. Puedes proponer: ${mandate.rules.scope.join(", ")}. Destinatarios permitidos: ${recipients}. Los montos y límites van en la moneda base: ${currencyLabel(account.baseCurrency)}.`;
+        return reply(text, { ...mandate, baseCurrency: account.baseCurrency });
       } catch (error) {
         return failure(error);
       }
@@ -164,9 +212,10 @@ export function registerTools(
         const { accountId } = callerOf(ctx.http?.authInfo?.extra);
         const overview = await services.getAccountOverview(accountId);
         const lines = overview.balances.map(
-          (b) => `${formatAmount(b.amount, b.currency)} (${b.bucket === "available" ? "disponible" : "en rendimientos"})`,
+          (b) => `${amountWithCode(b.amount, b.currency)} (${b.bucket === "available" ? "disponible" : "en rendimientos"})`,
         );
-        const text = `Saldos: ${lines.join("; ")}. Tarjeta: ${overview.card.status === "active" ? "activa" : "congelada"}.`;
+        const base = overview.account.baseCurrency;
+        const text = `Saldos: ${lines.join("; ")}. Tarjeta: ${overview.card.status === "active" ? "activa" : "congelada"}. Moneda base: ${currencyLabel(base)}; si la persona dice «pesos», se refiere a ${base}.`;
         return reply(text, { balances: overview.balances, card: overview.card, baseCurrency: overview.account.baseCurrency });
       } catch (error) {
         return failure(error);
@@ -203,7 +252,7 @@ export function registerTools(
     {
       title: "Proponer una conversión",
       description:
-        "Propone convertir entre monedas de la cuenta (por ejemplo USDT a COLt). Usa get_quote antes para ver tasa y spread. El motor decide igual que con los pagos: 'executed', 'pending_approval' o 'blocked' (por ejemplo, si el spread pasa el máximo del mandato o no alcanza el saldo). Nunca digas que se hizo si el status no es 'executed'.",
+        "Propone convertir entre monedas de la cuenta (por ejemplo USDT a COLt). Usa get_quote antes para ver tasa y spread. Si la persona dice «pesos», usa la moneda base que da get_balances (COLt son pesos colombianos; ARS y ARGt son pesos argentinos). El motor decide igual que con los pagos: 'executed', 'pending_approval' o 'blocked' (por ejemplo, si el spread pasa el máximo del mandato o no alcanza el saldo). Nunca digas que se hizo si el status no es 'executed'.",
       inputSchema: z.object({
         from: currency("USDT"),
         to: currency("COLt"),
