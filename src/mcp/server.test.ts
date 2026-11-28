@@ -64,6 +64,7 @@ describe("mandates MCP server", () => {
       "list_operations",
       "propose_conversion",
       "propose_payment",
+      "propose_yield_move",
     ]);
   });
 
@@ -136,7 +137,7 @@ describe("mandates MCP server", () => {
     expect(balances.text).toContain("$8.000.000");
   });
 
-  it("converts through the engine and no longer offers to move money into a yield pocket", async () => {
+  it("converts and moves the surplus to yield through the engine, flags it as simulated, and blocks what eats the reserve", async () => {
     const client = await connect(await tokenForDemo());
     const conversion = payload(
       await client.callTool({
@@ -147,9 +148,35 @@ describe("mandates MCP server", () => {
     expect(conversion.data).toMatchObject({ status: "executed", verdict: "auto" });
 
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).not.toContain("propose_yield_move");
-    expect(SERVER_INSTRUCTIONS).not.toMatch(/mover plata a rendimientos|propose_yield_move/);
+    expect(tools.find((t) => t.name === "propose_yield_move")?.description).toContain("SIMULADO");
+    expect(SERVER_INSTRUCTIONS).toContain("SIMULADO");
     expect(SERVER_INSTRUCTIONS).toContain("estimate_yield");
+
+    const deposit = payload(
+      await client.callTool({ name: "propose_yield_move", arguments: { direction: "deposit", amount: "1500000", reason: "Mover lo que sobra" } }),
+    );
+    expect(deposit.data).toMatchObject({ status: "executed" });
+    expect(deposit.text).toContain("tienen riesgo");
+    expect(deposit.text).toContain("simulación");
+    expect(deposit.text).toContain("14,23 % anual");
+
+    const tooMuch = await client.callTool({
+      name: "propose_yield_move",
+      arguments: { direction: "deposit", amount: "7000000", reason: "Todo a rendimientos" },
+    });
+    expect(tooMuch.isError).toBe(true);
+    expect(payload(tooMuch).data).toMatchObject({ status: "blocked" });
+  });
+
+  it("does not move yield with Escudo, which leaves it out of scope", async () => {
+    await services.setTemplate(DEMO_ACCOUNT_ID, "escudo");
+    const client = await connect(await tokenForDemo());
+    const result = await client.callTool({
+      name: "propose_yield_move",
+      arguments: { direction: "deposit", amount: "100000", reason: "Mover lo que sobra" },
+    });
+    expect(result.isError).toBe(true);
+    expect(payload(result).data).toMatchObject({ status: "blocked" });
   });
 
   it("shows the real annual rate in the balances, with source and date", async () => {

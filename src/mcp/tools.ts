@@ -305,7 +305,7 @@ export function registerTools(
     {
       title: "Estimar el rendimiento del saldo",
       description:
-        "Solo lectura. Estima cuánto rendiría al año el saldo de la cuenta con la tasa anual real de cada moneda (fuente y fecha en la respuesta). En belo el rendimiento se gana sobre el saldo disponible de cada moneda: no hay un bolsillo aparte y esta herramienta no mueve plata. Si otra moneda de la cuenta paga mucho menos que COLt, puedes proponer propose_conversion a COLt (revisa antes get_quote: convertir tiene costo). La campaña de USDT es temporal: dilo. Es una estimación simple, sin interés compuesto, y las tasas pueden cambiar.",
+        "Solo lectura. Estima cuánto rendiría al año el saldo de la cuenta con la tasa anual real de cada moneda (fuente y fecha en la respuesta). En belo el rendimiento se gana sobre el saldo disponible de cada moneda: no hay un bolsillo aparte y esta herramienta no mueve plata. Es la forma real de ver el rendimiento; propose_yield_move es solo una simulación. Si otra moneda de la cuenta paga mucho menos que COLt, puedes proponer propose_conversion a COLt (revisa antes get_quote: convertir tiene costo). La campaña de USDT es temporal: dilo. Es una estimación simple, sin interés compuesto, y las tasas pueden cambiar.",
       inputSchema: z.object({
         currency: z.string().min(1).optional().describe('Opcional. Una sola moneda, por ejemplo "COLt". Sin esto, todas las del saldo.'),
       }),
@@ -346,6 +346,29 @@ export function registerTools(
         return failure(error);
       }
     },
+  );
+
+  server.registerTool(
+    "propose_yield_move",
+    {
+      title: "Proponer un movimiento a rendimientos (simulado)",
+      description:
+        "SIMULADO: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías; aquí el movimiento solo ocurre en la demo. Propone mover saldo disponible a rendimientos (direction 'deposit') o sacarlo de ahí (direction 'withdraw'). El mandato cuida la reserva de gastos fijos: si el depósito la dejaría corta, no pasa. Los rendimientos tienen riesgo y las tasas reales están en get_balances y estimate_yield; dilo si la persona pregunta. Dile siempre a la persona que este movimiento es simulado. Nunca digas que se hizo si el status no es 'executed'.",
+      inputSchema: z.object({
+        direction: z.enum(["deposit", "withdraw"]).describe("'deposit' mete a rendimientos; 'withdraw' saca."),
+        currency: currency("COLt").default("COLt"),
+        amount,
+        reason,
+        idempotency_key: idempotencyKey,
+      }),
+    },
+    (args, ctx) =>
+      propose(
+        ctx.http?.authInfo?.extra,
+        { kind: args.direction === "deposit" ? "yield_deposit" : "yield_withdraw", currency: args.currency, amount: args.amount },
+        args.reason,
+        args.idempotency_key,
+      ),
   );
 
   server.registerTool(

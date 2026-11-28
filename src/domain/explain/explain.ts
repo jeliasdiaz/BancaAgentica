@@ -246,7 +246,7 @@ function ruleReason(op: OperationRecord, code: VerdictCode, c: WhyCtx): string {
       return `pasa lo que ${mandate} deja pagar solo (hasta ${money("per_operation")} por operación y ${money("per_day")} al día${usedToday(d, base)}), ${decisionTail(op)}`;
     case "internal_within_mandate":
       return op.kind === "yield_deposit"
-        ? `mover plata entre tus propios saldos está permitido por ${mandate} y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar${yieldRateNote(String(op.params.currency ?? base))}`
+        ? `mover plata entre tus propios saldos está permitido por ${mandate} y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar. Es una simulación: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías${yieldRateNote(String(op.params.currency ?? base))}`
         : `mover plata entre tus propios saldos está permitido por ${mandate}; la plata no sale de tu cuenta`;
     case "mandate_change_requires_signature":
       return "cambiar un mandato siempre lo firmas tú; el agente solo puede proponerlo";

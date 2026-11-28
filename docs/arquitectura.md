@@ -336,7 +336,8 @@ la ve con `list_operations` o `get_balances`.
 | `get_operation` | `operation_id` | Estado y explicación de una operación |
 | `propose_conversion` | `from`, `to`, `amount`, `reason`, `idempotency_key?` | Resultado estándar |
 | `propose_payment` | `to`, `amount`, `currency`, `concept`, `reason`, `idempotency_key?` | Resultado estándar |
-| `estimate_yield` | `currency?` | Solo lectura: estima el rendimiento anual del saldo con la tasa real (fuente MCP de belo, `src/domain/yield-rates.ts`). Reemplaza a `propose_yield_move`: en belo el rendimiento se gana sobre el saldo disponible y el MCP no mueve plata a rendimientos |
+| `estimate_yield` | `currency?` | Solo lectura: estima el rendimiento anual del saldo con la tasa real (fuente MCP de belo, `src/domain/yield-rates.ts`) |
+| `propose_yield_move` | `direction` (`deposit` o `withdraw`), `currency`, `amount`, `reason`, `idempotency_key?` | SIMULADO: en belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías. Resultado estándar |
 | `propose_mandate_change` | `changes`, `reason` | Resultado estándar (siempre pendiente) |
 | `freeze_card` | `reason` | Resultado estándar. Siempre se ejecuta; no existe herramienta para descongelar |
 | `list_subscriptions` | — | Suscripciones con su próximo cobro, monto y estado |
