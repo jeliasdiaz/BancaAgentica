@@ -14,10 +14,12 @@ type TemplateDefinition = {
 // sigue saliendo solo por la regla de obligaciones hasta 1.900.000.
 // SUPUESTOS que los documentos no fijan: tope mensual de Escudo y Bóveda, reserva de Escudo
 // (no puede usar rendimientos, así que no se aplica) y vencimiento a 90 días de creado.
+// Nombres visibles por nivel de confianza (Wilmar, 28-nov): el id interno no cambia (freelancer,
+// escudo, boveda) para no migrar la base; la persona ve lo que hace cada nivel.
 export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   freelancer: {
     id: "freelancer",
-    name: "Freelancer",
+    name: "Mis pagos fijos, solos",
     summary:
       "Paga tu arriendo solo hasta $1.900.000 y otros pagos de hasta $500.000 por operación y por día. Convierte y mueve a rendimientos lo que sobra. Lo que pase de eso lo apruebas tú.",
     expiresInDays: 90,
@@ -32,7 +34,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   },
   escudo: {
     id: "escudo",
-    name: "Escudo",
+    name: "Lo chico, solo",
     summary: "Pagos chicos solos (hasta $300.000 al día); lo demás lo apruebas tú. No toca rendimientos.",
     expiresInDays: 90,
     rules: {
@@ -46,7 +48,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   },
   boveda: {
     id: "boveda",
-    name: "Bóveda",
+    name: "Yo apruebo todo",
     summary: "Ninguna salida sin tu firma. Puede convertir y mover el excedente a rendimientos.",
     expiresInDays: 90,
     rules: {

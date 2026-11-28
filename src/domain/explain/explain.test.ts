@@ -96,12 +96,12 @@ describe("explain(): textos completos", () => {
     );
     expect(e.what).toBe("Pagué $1.800.000 a @casero.");
     expect(e.why).toBe(
-      "Tu mandato Freelancer permite pagarle a @casero hasta $1.900.000 alrededor del día 5 (con 3 días de margen), y esto está dentro de ese límite, por eso no te pregunté.",
+      "Tu mandato «Mis pagos fijos, solos» permite pagarle a @casero hasta $1.900.000 alrededor del día 5 (con 3 días de margen), y esto está dentro de ese límite, por eso no te pregunté.",
     );
     expect(e.money).toBe("Monto: $1.800.000. Este mes te quedan $4.200.000 de tope.");
     expect(e.agentReason).toBe("Motivo del agente: «Arriendo de diciembre».");
     expect(e.text).toBe(
-      "Pagué $1.800.000 a @casero. Tu mandato Freelancer permite pagarle a @casero hasta $1.900.000 alrededor del día 5 (con 3 días de margen), y esto está dentro de ese límite, por eso no te pregunté. Monto: $1.800.000. Este mes te quedan $4.200.000 de tope. Motivo del agente: «Arriendo de diciembre».",
+      "Pagué $1.800.000 a @casero. Tu mandato «Mis pagos fijos, solos» permite pagarle a @casero hasta $1.900.000 alrededor del día 5 (con 3 días de margen), y esto está dentro de ese límite, por eso no te pregunté. Monto: $1.800.000. Este mes te quedan $4.200.000 de tope. Motivo del agente: «Arriendo de diciembre».",
     );
   });
 
@@ -116,7 +116,7 @@ describe("explain(): textos completos", () => {
     const e = explain(record(pay("casero", "1800000"), mandate("escudo"), "pending_approval", { agentReason: "Arriendo de diciembre" }));
     expect(e.what).toBe("Quiero pagar $1.800.000 a @casero, pero necesito tu aprobación.");
     expect(e.why).toBe(
-      "Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que decides tú.",
+      "Pasa lo que tu mandato «Lo chico, solo» deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que decides tú.",
     );
     expect(e.money).toBe("Monto: $1.800.000. No se movió plata de tu cuenta.");
   });
@@ -132,13 +132,13 @@ describe("explain(): textos completos", () => {
       ),
     );
     expect(e.why).toBe(
-      "Pasa lo que tu mandato Freelancer deja pagar solo (hasta $500.000 por operación y $500.000 al día; hoy ya llevabas $100.000), así que decides tú.",
+      "Pasa lo que tu mandato «Mis pagos fijos, solos» deja pagar solo (hasta $500.000 por operación y $500.000 al día; hoy ya llevabas $100.000), así que decides tú.",
     );
   });
 
   it("Bóveda: ninguna salida sin firma", () => {
     const e = explain(record(pay("supermercado", "50000"), mandate("boveda"), "pending_approval"));
-    expect(e.why).toBe("Tu mandato Bóveda no deja salir plata sin tu firma, ni siquiera un pago pequeño.");
+    expect(e.why).toBe("Tu mandato «Yo apruebo todo» no deja salir plata sin tu firma, ni siquiera un pago pequeño.");
   });
 
   it("pago aprobado por la persona", () => {
@@ -151,14 +151,14 @@ describe("explain(): textos completos", () => {
   it("pago dentro del límite automático, con lo ya gastado hoy", () => {
     const e = explain(record(pay("supermercado", "100000"), mandate("escudo"), "executed", {}, { outboundToday: "150000" }));
     expect(e.why).toBe(
-      "Está dentro de lo que tu mandato Escudo deja pagar solo: hasta $300.000 por operación y $300.000 al día; hoy ya llevabas $150.000.",
+      "Está dentro de lo que tu mandato «Lo chico, solo» deja pagar solo: hasta $300.000 por operación y $300.000 al día; hoy ya llevabas $150.000.",
     );
   });
 
   it("tope duro del mes", () => {
     const e = explain(record(pay("casero", "1800000"), mandate("freelancer"), "blocked", {}, { outboundThisMonth: "4500000" }));
     expect(e.why).toBe(
-      "Con esto pasarías el tope de $6.000.000 al mes que fija tu mandato Freelancer: ya van $4.500.000 y te quedan $1.500.000.",
+      "Con esto pasarías el tope de $6.000.000 al mes que fija tu mandato «Mis pagos fijos, solos»: ya van $4.500.000 y te quedan $1.500.000.",
     );
   });
 
@@ -178,7 +178,7 @@ describe("explain(): textos completos", () => {
       }),
     );
     expect(e.what).toBe("Convertí $400.000 a USDT.");
-    expect(e.why).toBe("Mover plata entre tus propios saldos está permitido por tu mandato Freelancer; la plata no sale de tu cuenta.");
+    expect(e.why).toBe("Mover plata entre tus propios saldos está permitido por tu mandato «Mis pagos fijos, solos»; la plata no sale de tu cuenta.");
     expect(e.money).toBe(
       "Pasaste $400.000 y recibiste 113,65 USDT, a 1 USDT = $3.519,54. Frente al precio medio, el costo de convertir es 1,28 USDT (1,11 %).",
     );
@@ -190,7 +190,7 @@ describe("explain(): textos completos", () => {
     );
     expect(e.what).toBe("No convertí $400.000 a USDT.");
     expect(e.why).toBe(
-      "Convertir ahora cuesta una diferencia de 3,41 % entre compra y venta, y tu mandato Escudo solo acepta hasta 2,50 %.",
+      "Convertir ahora cuesta una diferencia de 3,41 % entre compra y venta, y tu mandato «Lo chico, solo» solo acepta hasta 2,50 %.",
     );
     expect(e.money).toBe(
       "Pasarías $400.000 y recibirías 113,64 USDT, a 1 USDT = $3.520,00. Frente al precio medio, el costo de convertir es 1,97 USDT (1,70 %). No se movió plata de tu cuenta.",
@@ -218,7 +218,7 @@ describe("explain(): textos completos", () => {
     const e = explain(record({ kind: "yield_deposit", params: { currency: "COLt", amount: "5500000" }, amountBase: "5500000" }, mandate("boveda"), "executed"));
     expect(e.what).toBe("Moví $5.500.000 a rendimientos.");
     expect(e.why).toBe(
-      "Mover plata entre tus propios saldos está permitido por tu mandato Bóveda y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar. Es una simulación: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías; hoy COLt rinde 14,23 % anual (fuente: MCP de belo, 2026-11-28).",
+      "Mover plata entre tus propios saldos está permitido por tu mandato «Yo apruebo todo» y no sale de tu cuenta. Los rendimientos vienen del producto de rendimientos de Belo y tienen riesgo: pueden variar. Es una simulación: en Belo real el rendimiento se gana sobre el saldo disponible y el MCP aún no mueve plata a alcancías; hoy COLt rinde 14,23 % anual (fuente: MCP de belo, 2026-11-28).",
     );
   });
 
@@ -236,7 +236,7 @@ describe("explain(): textos completos", () => {
       record({ kind: "yield_withdraw", params: { currency: "COLt", amount: "100000" }, amountBase: "100000" }, mandate("escudo"), "blocked"),
     );
     expect(e.what).toBe("No saqué $100.000 de rendimientos.");
-    expect(e.why).toBe("Tu mandato Escudo no incluye sacar plata de rendimientos.");
+    expect(e.why).toBe("Tu mandato «Lo chico, solo» no incluye sacar plata de rendimientos.");
   });
 
   it("mandato vencido y revocado", () => {
@@ -251,7 +251,7 @@ describe("explain(): textos completos", () => {
   it("aprobada por la persona: dice que lo aprobaste tú, no que decides tú", () => {
     const e = explain(record(pay("casero", "1800000"), mandate("escudo"), "executed"));
     expect(e.why).toBe(
-      "Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que lo aprobaste tú.",
+      "Pasa lo que tu mandato «Lo chico, solo» deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que lo aprobaste tú.",
     );
     expect(e.why).not.toContain("decides tú");
   });
@@ -260,7 +260,7 @@ describe("explain(): textos completos", () => {
     const base = record(pay("casero", "1800000"), mandate("escudo"), "rejected");
     expect(explain(base).what).toBe("No pagué $1.800.000 a @casero.");
     expect(explain(base).why).toBe(
-      "Tú decidiste no aprobarlo. Pasa lo que tu mandato Escudo deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que la decisión era tuya.",
+      "Tú decidiste no aprobarlo. Pasa lo que tu mandato «Lo chico, solo» deja pagar solo (hasta $300.000 por operación y $300.000 al día), así que la decisión era tuya.",
     );
     expect(explain({ ...base, status: "expired" }).why.startsWith("No lo aprobaste a tiempo")).toBe(true);
   });
