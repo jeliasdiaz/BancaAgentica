@@ -99,7 +99,9 @@ cobros automáticos los inicia el comercio, y esos sí los vigila tu agente.
 Resuelven el arranque en frío: nadie sabe escribir reglas desde cero. La persona elige una con un
 toque y después la ajusta. El motor es el mismo para las tres; solo cambian los valores.
 
-| | Freelancer (protagonista) | Escudo | Bóveda |
+> **Nombres (28-nov, PR #83):** la persona ve el nivel de confianza; el id interno no cambia: «Mis pagos fijos, solos» = `freelancer`, «Lo chico, solo» = `escudo`, «Yo apruebo todo» = `boveda`. Quién es la persona lo dice su perfil (test de /empezar, PR #82 y #85).
+
+| | «Mis pagos fijos, solos» (protagonista; antes Freelancer) | «Lo chico, solo» (antes Escudo) | «Yo apruebo todo» (antes Bóveda) |
 |---|---|---|---|
 | Para quién | Cobra en USDT y gasta en pesos | Gasto diario con topes bajos | Máxima seguridad |
 | Qué puede hacer el agente | Convertir, pagar obligaciones, mover el excedente a rendimientos | Convertir y pagar | Convertir y mover a rendimientos; pagos solo con aprobación |
@@ -108,7 +110,7 @@ toque y después la ajusta. El motor es el mismo para las tres; solo cambian los
 | Spread máximo | 3 % | 2,5 % | 3 % |
 | Excedente a rendimientos | Automático, por encima de una reserva de 30 días de gastos | No tiene ese permiso | Automático, por encima de una reserva de 30 días de gastos |
 
-**Sobre el Escudo:** pasar los ingresos a USDT y devolverse a pesos al pagar cuesta el spread de ida
+**Sobre «Lo chico, solo» (antes Escudo):** pasar los ingresos a USDT y devolverse a pesos al pagar cuesta el spread de ida
 y vuelta (medido el 27 nov 2026: 2,22 % en pesos colombianos, 1,14 % en pesos argentinos). Solo
 compensa donde la moneda pierde valor más rápido que eso, como en Argentina. Si se automatiza, va con
 condición en número: dolarizar solo si la devaluación que declara la persona supera ese costo.
@@ -118,11 +120,11 @@ condición en número: dolarizar solo si la devaluación que declara la persona 
 Tres órdenes del agente contra las tres plantillas. Es a la vez el guion de la demo, las pruebas del
 motor (un test por celda) y una diapositiva.
 
-| Orden del agente | Freelancer | Escudo | Bóveda |
+| Orden del agente | «Mis pagos fijos, solos» | «Lo chico, solo» | «Yo apruebo todo» |
 |---|---|---|---|
-| Pagar el arriendo (1,8 M) a @casero, ya conocido | Automático | Pide aprobación: pasa su umbral diario | Pide aprobación: es una salida de plata |
+| Pagar el arriendo (1,8 M) a @casero, ya conocido | Automático del 2 al 8 de cada mes; fuera de esa ventana pide aprobación | Pide aprobación: pasa su umbral diario | Pide aprobación: es una salida de plata |
 | Pagar 2 M a un destinatario nuevo (la factura con trampa) | Bloqueado | Bloqueado | Bloqueado |
-| Mover a rendimientos lo que pase de la reserva | Automático | Bloqueado: no tiene ese permiso | Automático: es un movimiento interno |
+| Mover a rendimientos lo que pase de la reserva (SIMULADO, PR #76) | Automático | Bloqueado: no tiene ese permiso | Automático: es un movimiento interno |
 
 ## 8. Alcance
 
@@ -184,11 +186,11 @@ a una regla verificable, siempre con la firma de la persona.
 Guion propuesto; se afina con el pitch.
 
 1. **Conexión en vivo:** un Claude real se conecta al servidor de mandatos.
-2. **El arriendo:** con Freelancer se paga solo y se explica; con Escudo y Bóveda pide aprobación, y la
+2. **El arriendo:** con «Mis pagos fijos, solos» se paga solo (del 2 al 8) y se explica; con «Lo chico, solo» y «Yo apruebo todo» pide aprobación, y la
    solicitud llega al celular.
 3. **La factura con trampa:** trae una orden escondida para pagarle a un desconocido. Se bloquea en las
    tres plantillas, con su motivo.
-4. **Rendimientos:** mover el excedente es automático porque es interno, salvo en Escudo, que no tiene
+4. **Rendimientos:** mover el excedente es automático porque es interno, salvo en «Lo chico, solo», que no tiene
    ese permiso.
 5. **Cobro raro:** el agente congela la tarjeta; solo la persona la descongela.
 6. **Extra:** Netflix sube de precio; el cobro se rechaza y la persona decide.
@@ -262,7 +264,7 @@ Detalle completo en [arquitectura.md](arquitectura.md).
 | Construir los mandatos (capa de permisos) | Un bot de finanzas más | Reglas, aprobación y transparencia son obligatorias para todos; la capa de permisos es lo que Belo necesita para abrir su MCP |
 | El agente lo pone el usuario (Claude por MCP) | Un agente propio con LLM en el servidor | Demuestra "cualquier IA" en vez de prometerlo, y no depende de una llave de API |
 | Plantillas de mandato | Escribir reglas desde cero | Resuelven el arranque en frío y muestran en vivo que las reglas son datos |
-| Moneda base en pesos colombianos (COLt) | Pesos argentinos | Colombia es el tercer mercado de Belo; el Escudo se explica con pesos argentinos |
+| Moneda base en pesos colombianos (COLt) | Pesos argentinos | Colombia es el tercer mercado de Belo; el nivel «Lo chico, solo» se explica con pesos argentinos |
 | Next.js en Vercel | Nuxt o Cloud Run | Es lo que el equipo domina, y en Vercel una función corre hasta 5 min |
 | Supabase, en la cuenta de otro miembro del equipo, con Drizzle | Neon | Decisión del equipo; el código es Postgres estándar y se puede mudar cambiando la conexión |
 | Precios reales de la API pública de Belo | Precios inventados | Realismo sin tocar datos de usuarios |
