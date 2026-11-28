@@ -13,7 +13,7 @@ import type {
   TemplateId,
 } from "@/domain/engine/rules";
 import { buildQuote, parsePriceList } from "@/domain/quote";
-import { explain, type OperationRecord, type OperationStatus } from "./explain";
+import { explain, explainSubscriptionReminder, type OperationRecord, type OperationStatus } from "./explain";
 
 // Los textos se comparan completos: si una frase cambia, el test lo dice. Las operaciones se
 // evalúan con el motor real, así que `verdictDetail` es exactamente lo que guardaría el registro.
@@ -373,5 +373,62 @@ describe("explain(): reglas del texto", () => {
       expect(e.why).not.toContain("null");
       expect(e.why).not.toContain("NaN");
     }
+  });
+});
+
+describe("explain(): suscripciones (issue #35)", () => {
+  const sub = (kind: OperationKind, status: OperationStatus, params: Record<string, unknown>, extra: Partial<OperationRecord> = {}): OperationRecord => ({
+    kind,
+    status,
+    params,
+    verdict: "needs_approval",
+    verdictCode: null,
+    mandateTemplate: "freelancer",
+    ...extra,
+  });
+
+  it("agregar una suscripción detectada", () => {
+    const e = explain(
+      sub("subscription_add", "pending_approval", { merchant: "Netflix", amount: "45000", currency: "COLt", dayOfMonth: 12 }, { agentReason: "Vi el mismo cobro tres meses seguidos" }),
+    );
+    expect(e.text).toBe(
+      "Propongo agregar Netflix a tus suscripciones, pero necesito tu aprobación. Agregar una suscripción cambia qué cobros vigilo por ti, así que siempre la confirmas tú. Cobro de $45.000 al mes alrededor del día 12. No se movió plata. Motivo del agente: «Vi el mismo cobro tres meses seguidos».",
+    );
+  });
+
+  it("cancelar recuerda cancelar también en el comercio", () => {
+    const e = explain(sub("subscription_cancel", "executed", { merchant: "Netflix", amount: "45000", currency: "COLt" }));
+    expect(e.what).toBe("Cancelé la suscripción de Netflix.");
+    expect(e.why).toBe(
+      "Cancelar frena los cobros futuros de Netflix en tu tarjeta y siempre lo firmas tú. Ojo: frena el cobro, no el contrato; cancela también la suscripción en Netflix. Los cobros que ya pasaron no se devuelven.",
+    );
+    expect(e.money).toBe("Cobro de $45.000 al mes. No se movió plata.");
+  });
+
+  it("subida de precio: pide decidir y muestra los dos precios", () => {
+    const e = explain(sub("subscription_price_change", "pending_approval", { merchant: "netflix", registeredAmount: "45000", newAmount: "55000", currency: "COLt" }));
+    expect(e.text).toBe(
+      "Netflix subió su precio y necesito que decidas si lo aceptas. Un cobro por encima de lo que tenías registrado se frena hasta que tú aceptes el nuevo precio. Si lo aceptas, el siguiente intento de netflix pasa. Tenías registrado $45.000 y ahora quieren cobrar $55.000. No se movió plata.",
+    );
+  });
+
+  it("rechazada o vencida lo dice", () => {
+    expect(explain(sub("subscription_cancel", "rejected", { merchant: "Netflix" })).why.startsWith("Tú decidiste no aprobarlo.")).toBe(true);
+    expect(explain(sub("subscription_add", "expired", { merchant: "Netflix" })).why.startsWith("No lo aprobaste a tiempo")).toBe(true);
+  });
+
+  it("es tolerante: sin params no escribe undefined ni null", () => {
+    for (const kind of ["subscription_add", "subscription_cancel", "subscription_price_change"] as const) {
+      const e = explain(sub(kind, "pending_approval", {}));
+      expect(e.text).not.toMatch(/undefined|null|NaN|\$\s|Cobro de/);
+    }
+    expect(explain(sub("subscription_add", "pending_approval", {})).what).toBe("Propongo agregar ese comercio a tus suscripciones, pero necesito tu aprobación.");
+  });
+
+  it("recordatorio antes del cobro", () => {
+    expect(explainSubscriptionReminder({ merchant: "Netflix", amount: "45000", currency: "COLt", daysBefore: 3 })).toBe(
+      "Netflix te cobra $45.000 en 3 días. Si ya no la quieres, dímelo y propongo cancelarla; tú firmas.",
+    );
+    expect(explainSubscriptionReminder({ merchant: "Netflix", amount: "45000", currency: "COLt", daysBefore: 1 })).toContain("mañana");
   });
 });
