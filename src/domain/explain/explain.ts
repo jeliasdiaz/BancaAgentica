@@ -76,7 +76,11 @@ function whatHappened(op: OperationRecord): string {
   const p = phrases(op);
   const s = op.status;
   if (s === "executed") return `${p.done}.`;
-  if (s === "pending_approval") return `${p.want}, pero necesito tu aprobación.`;
+  if (s === "pending_approval") {
+    return op.kind === "subscription_price_change"
+      ? `${p.want} y necesito que decidas si lo aceptas.`
+      : `${p.want}, pero necesito tu aprobación.`;
+  }
   if (s === "failed") return `${p.not}: algo falló al ejecutarlo.`;
   return `${p.not}.`; // blocked, rejected, expired
 }
@@ -142,24 +146,30 @@ function phrases(op: OperationRecord): Phrases {
       };
     case "income":
       return { done: `Entró ${amt} a tu cuenta`, want: `Va a entrar ${amt}`, not: `No entró ${amt}` };
-    case "subscription_add":
+    case "subscription_add": {
+      const m = merchantOf(op);
       return {
-        done: `Agregué ${text(op.params.merchant)} a tus suscripciones`,
-        want: `Propongo agregar ${text(op.params.merchant)} a tus suscripciones`,
-        not: `No agregué ${text(op.params.merchant)} a tus suscripciones`,
+        done: `Agregué ${m} a tus suscripciones`,
+        want: `Propongo agregar ${m} a tus suscripciones`,
+        not: `No agregué ${m} a tus suscripciones`,
       };
-    case "subscription_cancel":
+    }
+    case "subscription_cancel": {
+      const m = merchantOf(op);
       return {
-        done: `Cancelé la suscripción de ${text(op.params.merchant)}`,
-        want: `Propongo cancelar la suscripción de ${text(op.params.merchant)}`,
-        not: `No cancelé la suscripción de ${text(op.params.merchant)}`,
+        done: `Cancelé la suscripción de ${m}`,
+        want: `Propongo cancelar la suscripción de ${m}`,
+        not: `No cancelé la suscripción de ${m}`,
       };
-    case "subscription_price_change":
+    }
+    case "subscription_price_change": {
+      const m = merchantOf(op);
       return {
-        done: `Aceptaste el nuevo precio de ${text(op.params.merchant)}`,
-        want: `${text(op.params.merchant)} subió su precio y necesito saber si lo aceptas`,
-        not: `No acepté el nuevo precio de ${text(op.params.merchant)}`,
+        done: `Aceptaste el nuevo precio de ${m}`,
+        want: `${m.charAt(0).toUpperCase()}${m.slice(1)} subió su precio`,
+        not: `No acepté el nuevo precio de ${m}`,
       };
+    }
   }
 }
 
@@ -175,6 +185,7 @@ function whyIt(op: OperationRecord, c: WhyCtx): string {
     return "Congelar es un freno temporal que el agente siempre puede usar; descongelarla solo lo haces tú desde la app.";
   }
   if (op.kind === "card_unfreeze") return "Soltar la tarjeta solo lo haces tú.";
+  if (isSubscriptionKind(op.kind)) return subscriptionWhy(op);
 
   if (op.status === "rejected") return `Tú decidiste no aprobarlo.${rule ? ` ${capitalize(rule)}` : ""}`.trim();
   if (op.status === "expired") {
@@ -281,8 +292,70 @@ function howMuch(op: OperationRecord, base: string): string {
     case "subscription_add":
     case "subscription_cancel":
     case "subscription_price_change":
-      return "No se movió plata.";
+      return subscriptionMoney(op);
   }
+}
+
+// ── Suscripciones (docs/arquitectura.md §6-H) ──────────────────────────────
+// Forma mínima de `params` que espera explain(), todo opcional (si falta, se omite la frase):
+//   subscription_add / subscription_cancel: { merchant, amount?, currency?, dayOfMonth? }
+//   subscription_price_change:              { merchant, registeredAmount, newAmount, currency }
+
+function isSubscriptionKind(kind: OperationKind): boolean {
+  return kind === "subscription_add" || kind === "subscription_cancel" || kind === "subscription_price_change";
+}
+
+function merchantOf(op: OperationRecord): string {
+  const m = text(op.params.merchant).trim();
+  return m || "ese comercio";
+}
+
+function subscriptionWhy(op: OperationRecord): string {
+  const m = merchantOf(op);
+  const outcome =
+    op.status === "rejected"
+      ? "Tú decidiste no aprobarlo. "
+      : op.status === "expired"
+        ? "No lo aprobaste a tiempo, así que no pasó nada. "
+        : "";
+  switch (op.kind) {
+    case "subscription_add":
+      return `${outcome}Agregar una suscripción cambia qué cobros vigilo por ti, así que siempre la confirmas tú.`;
+    case "subscription_cancel":
+      return `${outcome}Cancelar frena los cobros futuros de ${m} en tu tarjeta y siempre lo firmas tú. Ojo: frena el cobro, no el contrato; cancela también la suscripción en ${m}. Los cobros que ya pasaron no se devuelven.`;
+    default:
+      return `${outcome}Un cobro por encima de lo que tenías registrado se frena hasta que tú aceptes el nuevo precio. Si lo aceptas, el siguiente intento de ${m} pasa.`;
+  }
+}
+
+function subscriptionMoney(op: OperationRecord): string {
+  const currency = text(op.params.currency, op.baseCurrency ?? "COLt");
+  const fmt = (v: unknown) => (typeof v === "string" && v ? formatAmount(v, currency) : null);
+  if (op.kind === "subscription_price_change") {
+    const old = fmt(op.params.registeredAmount);
+    const next = fmt(op.params.newAmount);
+    const parts = [old && `Tenías registrado ${old}`, next && `ahora quieren cobrar ${next}`].filter(Boolean);
+    return `${parts.length ? `${capitalize(parts.join(" y "))} ` : ""}No se movió plata.`.trim();
+  }
+  const amount = fmt(op.params.amount);
+  const day = Number(op.params.dayOfMonth);
+  const parts = [amount && `Cobro de ${amount} al mes`, Number.isInteger(day) && day > 0 ? `alrededor del día ${day}` : null].filter(Boolean);
+  return `${parts.length ? `${parts.join(" ")}. ` : ""}No se movió plata.`;
+}
+
+/**
+ * Recordatorio de una suscripción próxima a cobrarse (cron diario, §6-H). Texto para la notificación.
+ * `daysBefore`: cuántos días faltan; `amount` y `currency` salen de la suscripción registrada.
+ */
+export function explainSubscriptionReminder(input: {
+  merchant: string;
+  amount: string;
+  currency: string;
+  daysBefore: number;
+  baseCurrency?: string;
+}): string {
+  const when = input.daysBefore <= 0 ? "hoy" : input.daysBefore === 1 ? "mañana" : `en ${input.daysBefore} días`;
+  return `${input.merchant} te cobra ${formatAmount(input.amount, input.currency)} ${when}. Si ya no la quieres, dímelo y propongo cancelarla; tú firmas.`;
 }
 
 function conversionMoney(op: OperationRecord, moved: boolean): string {
