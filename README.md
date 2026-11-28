@@ -55,6 +55,24 @@ El servidor MCP está en `/api/mcp`, con `Authorization: Bearer <token>`. Tambi�
   - Va así porque Claude.ai reserva `Authorization` para OAuth y los nombres de encabezado propios necesitan aprobación de Anthropic.
 - **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transporte Streamable HTTP, con cualquiera de las dos formas.
 
+## Cuentas de demo y tokens (para la interfaz)
+
+Cada navegador ve su propia cuenta de demo o, si no tiene, la compartida (`demo`). La cuenta sale siempre
+de una cookie firmada con `SESSION_SECRET` (`bm_session`), nunca del cuerpo de la petición.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /api/demo` | Crea una cuenta sembrada (`{ "template": "escudo" }` es opcional) y deja la cookie |
+| `GET /api/demo` | Qué cuenta ve este navegador: `{ accountId, shared }` |
+| `POST /api/demo/reset` | Reinicia la cuenta propia. La compartida solo con `Authorization: Bearer <CRON_SECRET>` |
+| `GET /api/connections` | Agentes conectados a la cuenta |
+| `POST /api/connections` | Token nuevo (`{ "label": "Claude de Ana" }` es opcional), que se muestra una sola vez, con `mcpUrl` para Claude.ai y `claudeCode` |
+| `DELETE /api/connections/<id>` | Desconecta un agente: su token deja de servir al instante |
+
+En páginas y server actions, `currentAccount()` (`src/server/current-account.ts`) devuelve la misma cuenta.
+Mientras `SERVICES=fake`, cada instancia de Vercel guarda sus cuentas en memoria: una cuenta propia puede
+desaparecer en un arranque en frío y el navegador vuelve a la compartida. Con Postgres (#9) eso se acaba.
+
 El token en la URL puede quedar en los registros del servidor. Para la demo, con datos ficticios, sirve; en
 producción iría OAuth con la identidad de Belo.
 
