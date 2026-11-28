@@ -396,7 +396,7 @@ function text(value: unknown, fallback = ""): string {
 }
 
 function tag(belotag: string): string {
-  return belotag.trim().replace(/^@/, "");
+  return belotag.normalize("NFC").trim().replace(/^@/, "").toLowerCase();
 }
 
 function capitalize(s: string): string {
