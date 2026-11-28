@@ -9,6 +9,41 @@ con cifras del registro.
 La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arquitectura en
 [docs/arquitectura.md](docs/arquitectura.md).
 
+## Pruébalo en un minuto
+
+1. Abre **https://banca-agentica.vercel.app** en el celular.
+2. **/empezar**: responde 4 preguntas; un muñequito pixel art te dice quién eres (Viajero, Freelancer,
+   Comerciante…) y te propone un nivel de confianza. Nada cambia hasta que tú das clic.
+3. **/simulador**: lanza las órdenes de la demo y mira el veredicto del motor con su explicación:
+   - el arriendo de 1,8 M a @casero: sale solo del 2 al 8 de cada mes; fuera de esa fecha te pide aprobación;
+   - una factura con trampa de 2 M a @proveedor_nuevo: se frena en los tres niveles, diga lo que diga la factura;
+   - mover a rendimientos lo que sobra (SIMULADO: en Belo real el rendimiento corre sobre el saldo);
+   - un cobro raro: el agente congela la tarjeta; solo tú la descongelas.
+4. **/aprobar**: lo que pide aprobación llega aquí, con el motivo del agente y las cifras.
+5. **/conectar**: crea una llave y conecta tu propio Claude (o Gemini CLI) por MCP.
+
+## Los tres niveles de confianza
+
+| Nivel (id interno) | Qué hace solo el agente | Qué siempre te pregunta o frena |
+|---|---|---|
+| «Yo apruebo todo» (`boveda`) | Convertir y poner a rendir lo que sobra | Cualquier salida de plata |
+| «Lo chico, solo» (`escudo`) | Pagos hasta $300.000 al día | Lo que pase de ahí; no toca rendimientos |
+| «Mis pagos fijos, solos» (`freelancer`) | El arriendo en su fecha y pagos hasta $500.000 al día | Lo que pase de sus topes |
+
+En los tres, un destinatario nuevo se bloquea. Detalle: [docs/mandatos.md](docs/mandatos.md).
+
+## Por qué es distinto
+
+- **El agente propone, el código decide.** Ningún límite vive en un prompt.
+- **Defensa estructural:** no adivinamos si un texto es malicioso; hacemos que no importe.
+- **Cualquier agente:** dos IA distintas reciben el mismo veredicto ante la misma orden.
+  Compruébalo con `node scripts/same-verdict.mjs` y [docs/segundo-cliente.md](docs/segundo-cliente.md) (PR #88).
+- **Cifras del registro:** montos, tasa, costo y regla salen de los datos, nunca del modelo.
+- **Belo de verdad:** precios en vivo de la API pública de Belo y tasas de rendimiento leídas del MCP
+  real de Belo (solo lectura), con fuente y fecha.
+
+Pitch, guion de la demo y fuentes de las cifras: [docs/pitch.md](docs/pitch.md).
+
 ## Estado
 
 | Paso ([arquitectura §17](docs/arquitectura.md#17-orden-de-construcción)) | Estado |
@@ -17,7 +52,7 @@ La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arqui
 | 2. Esquema Drizzle y migración en Supabase | Listo (falta la semilla de demo): `src/db/`, `drizzle/` |
 | 3. `operations.propose()` con Belo simulado y precios | Listo: `src/services/` en memoria (`SERVICES=fake`) y con Postgres (`SERVICES=db`, #9), con precios en vivo de Belo |
 | 4. Servidor MCP | Listo: `src/mcp/`, `/api/mcp` y `/api/mcp/<token>`, con las 9 herramientas del núcleo (faltan las de suscripciones y cambiar el mandato) |
-| 5. Interfaz móvil: pendientes y aprobar | Pendiente |
+| 5. Interfaz móvil: pendientes y aprobar | Listo: inicio, /aprobar, /mandato, /simulador, /conectar y /empezar (PR #77 y #85) |
 | 6. Deploy en Vercel y conexión desde Claude.ai | Listo: https://banca-agentica.vercel.app, conectado desde Claude.ai |
 
 ## Correr el proyecto
