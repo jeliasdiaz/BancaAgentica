@@ -353,6 +353,11 @@ describe("explain(): reglas del texto", () => {
     expect(e.money).toBe("Monto: 400,00 USDT (equivale a $1.400.000).");
   });
 
+  it("el belotag se muestra normalizado: sin espacios, sin @ doble de más y en minúsculas", () => {
+    const e = explain({ ...base(), params: { to: "  @CASERO ", amount: "1800000", currency: "COLt" } });
+    expect(e.what).toBe("Pagué $1.800.000 a @casero.");
+  });
+
   it("es una función pura: el mismo registro da el mismo texto", () => {
     expect(explain(base())).toEqual(explain(base()));
   });
