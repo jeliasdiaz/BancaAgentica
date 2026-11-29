@@ -22,7 +22,11 @@ const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[];
 
 export default function StartPage() {
   return (
-    <PageShell title="¿Qué mandato te sirve?" lead="Cuatro preguntas y te proponemos un nivel para tu agente. No cambia nada hasta que tú lo elijas.">
+    <PageShell
+      step="Paso 1 de 3"
+      title="Elige tus reglas"
+      lead="Cuatro preguntas y te proponemos un nivel para tu agente: qué hace solo, qué te pregunta y qué nunca hace. No cambia nada hasta que tú lo elijas."
+    >
       <Suspense fallback={<QuizSkeleton />}>
         <QuizContent />
       </Suspense>

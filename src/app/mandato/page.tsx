@@ -18,7 +18,7 @@ import { getServices } from "@/services";
 // Any fixed date: the preview compares rules, and the expiry is not one of the lines it shows.
 const RULES_DATE = new Date(0);
 
-export const metadata: Metadata = { title: "Tu mandato · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Tus reglas · Mandatos para Belo" };
 
 export default function MandatePage() {
   return (
@@ -47,7 +47,7 @@ async function MandateContent() {
       {readOnly ? <OwnDemoNotice why="Para cambiar el mandato, crea tu propia cuenta: así no le cambias la demo a nadie." /> : null}
 
       <section className="mt-8">
-        <SectionTitle aside={`Versión ${mandate.version}`}>{TEMPLATES[mandate.template].name}</SectionTitle>
+        <SectionTitle aside={`Versión ${mandate.version}`}>Nivel «{TEMPLATES[mandate.template].name}»</SectionTitle>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {revoked ? <Tone tone="stop">Revocado</Tone> : <Tone tone="done">Vigente</Tone>}
           {mandate.expiresAt && !revoked ? (
@@ -56,7 +56,7 @@ async function MandateContent() {
         </div>
         {revoked ? (
           <p className="mt-3 max-w-prose text-[15px] leading-6 text-ink-2">
-            Tu agente no puede mover plata: toda propuesta sale frenada. Elige una plantilla abajo para volver a firmar.
+            Tu agente no puede mover plata: toda propuesta sale frenada. Elige un nivel abajo para volver a firmar.
           </p>
         ) : null}
         <Sheet className="mt-4">
@@ -143,10 +143,10 @@ async function MandateContent() {
             </Link>
           }
         >
-          Elegir plantilla
+          Cambiar de nivel
         </SectionTitle>
         <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
-          Cambiarla crea una versión nueva del mandato. Tus destinatarios se mantienen.
+          Cambiarlo crea una versión nueva del mandato. Tus destinatarios se mantienen.
         </p>
         <ul className="grid gap-3">
           {Object.values(TEMPLATES).map((t) => {
@@ -156,7 +156,7 @@ async function MandateContent() {
                 <Sheet className={`px-4 py-4 ${current ? "border-accent/50" : ""}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="text-[15px] font-semibold text-ink">{t.name}</h3>
-                    {current ? <span className="text-sm text-accent">La que tienes</span> : null}
+                    {current ? <span className="text-sm text-accent">El que tienes</span> : null}
                   </div>
                   <p className="mt-1 text-sm leading-6 text-ink-2">{t.summary}</p>
                   {current ? null : <ChangePreview changes={diffRules(mandate.rules, rulesFromTemplate(t.id, RULES_DATE), account.baseCurrency)} />}

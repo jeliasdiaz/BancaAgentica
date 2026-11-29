@@ -1,6 +1,6 @@
 import "server-only";
 import type { ActionResult, ActionState } from "@/components/action-form";
-import { STATUS } from "@/lib/present";
+import { statusOf } from "@/lib/present";
 import { currentAccount } from "@/server/current-account";
 import { ServiceError, type OperationResult } from "@/services";
 
@@ -23,7 +23,8 @@ export async function withOwnAccount(fn: (accountId: string) => Promise<ActionSt
   }
 }
 
-export function toResult(r: OperationResult): ActionResult {
-  const status = STATUS[r.status];
+/** `kind`: what was proposed, so "Salió sola" only reads on the agent's own proposals. */
+export function toResult(r: OperationResult, kind?: string): ActionResult {
+  const status = statusOf(r.status, r.verdict, kind ?? "event");
   return { operationId: r.operationId, status: r.status, label: status.label, tone: status.tone, explanation: r.explanation };
 }

@@ -9,6 +9,7 @@ import { OwnDemoNotice } from "@/components/demo-account";
 import { PageShell, Sheet } from "@/components/page-shell";
 import { SectionTitle, Skeleton, Tone } from "@/components/ui";
 import { TEMPLATES } from "@/domain/engine/templates";
+import { EXPECT_LABEL } from "@/lib/present";
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
@@ -23,7 +24,7 @@ export default function SimulatorPage() {
     <PageShell
       step="Paso 2 de 3"
       title="Haz que tu agente pida algo"
-      lead="Aquí haces tú de agente, sin IA real: elige qué tan suelto va, pídele algo y mira qué deciden tus reglas. Sale solo, te pregunta o se frena. Plata de mentira."
+      lead="Aquí haces tú de agente, sin IA real: elige qué tan suelto va, pídele algo y mira qué deciden tus reglas: sale sola, te pide permiso o se frena. Plata de mentira."
     >
       <Suspense fallback={<SimulatorSkeleton />}>
         <SimulatorContent />
@@ -46,7 +47,8 @@ async function SimulatorContent() {
       ) : null}
 
       <section className="mt-8">
-        <SectionTitle aside={revoked ? "Revocado" : undefined}>1. Qué tan suelto va tu agente</SectionTitle>
+        {/* No numbers on these sections: the only numbering in the app is the 3-step path (Paso 2 de 3 here). */}
+        <SectionTitle aside={revoked ? "Revocado" : undefined}>Qué tan suelto va tu agente</SectionTitle>
         <p className="mb-3 text-sm leading-6 text-ink-2">
           Cambia de nivel y repite el mismo pedido: tres niveles, tres respuestas.{" "}
           <Link href="/mandato" className="text-accent">
@@ -81,11 +83,14 @@ async function SimulatorContent() {
       </section>
 
       <section className="mt-10">
-        <SectionTitle>2. Lo que pide tu agente</SectionTitle>
+        <SectionTitle>Lo que pide tu agente</SectionTitle>
+        <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
+          Cada pedido dice antes qué decidirán tus reglas; al pedirlo, el motor lo decide de verdad y queda en tu actividad.
+        </p>
         <ol className="grid gap-3">
           {ORDERS.map((order, i) => {
             const expected = revoked
-              ? { tone: "stop" as const, text: "Frenado: tu mandato está revocado." }
+              ? { tone: "stop" as const, text: "Tu mandato está revocado: tu agente no puede mover plata." }
               : expectationFor(order.id, mandate.template, mandate.rules, day);
             return (
               <li key={order.id}>
@@ -97,10 +102,11 @@ async function SimulatorContent() {
                     ) : null}
                   </div>
                   <h3 className="num mt-0.5 text-[15px] leading-snug font-semibold text-ink">{order.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-2">
-                    <span className="font-medium text-ink">Qué esperar con {levelName(mandate.template)}: </span>
-                    {expected.text}
-                  </p>
+                  <p className="mt-3 text-sm font-medium text-ink">Qué esperar con {levelName(mandate.template)}</p>
+                  <div className="mt-1.5">
+                    <Tone tone={expected.tone}>{EXPECT_LABEL[expected.tone]}</Tone>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-6 text-ink-2">{expected.text}</p>
                   {order.simulated ? <p className="mt-1 text-sm leading-6 text-ink-2">{YIELD_NOTE}</p> : null}
                   {readOnly ? null : (
                     <ActionForm
@@ -121,7 +127,7 @@ async function SimulatorContent() {
 
       <section className="mt-10">
         <SectionTitle aside={card.status === "frozen" ? <Tone tone="stop">Tarjeta congelada</Tone> : "Tarjeta activa"}>
-          3. Pasa algo afuera
+          Pasa algo afuera
         </SectionTitle>
         {card.status === "frozen" ? (
           <p className="mb-3 text-sm leading-6 text-ink-2">

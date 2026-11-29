@@ -85,7 +85,7 @@ export function ProfileQuiz({
         {leader.futureAdjustments.length > 0 ? (
           <>
             <div className="mt-8 mb-2 flex items-center gap-2">
-              <h3 className="text-[15px] font-semibold text-ink">Lo que tendría tu plantilla propia</h3>
+              <h3 className="text-[15px] font-semibold text-ink">Lo que tendría tu nivel a la medida</h3>
               <Tone tone="quiet">Próximamente</Tone>
             </div>
             <ul className="grid gap-2 rounded-2xl border border-dashed border-line-strong px-4 py-3 text-[15px] leading-6 text-ink-2">
@@ -101,12 +101,18 @@ export function ProfileQuiz({
           {!canDecide ? (
             readOnlyNotice
           ) : isCurrent ? (
-            <p className="rounded-xl border border-line bg-surface px-4 py-3 text-[15px] text-ink">
-              Ya usas el nivel «{templateNames[template]}».{" "}
-              <Link href="/mandato" className="text-accent">
-                Ver tu mandato
+            // After "Usar este nivel" the page re-renders here: say it took, and hand over step 2.
+            <>
+              <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-[15px] leading-6 text-ink">
+                Listo: tu agente usa el nivel «{templateNames[template]}».{" "}
+                <Link href="/mandato" className="text-accent">
+                  Ver tus reglas
+                </Link>
+              </p>
+              <Link href="/simulador" className={buttonClass("primary", "h-12 w-full no-underline")}>
+                Paso 2: haz que tu agente pida algo
               </Link>
-            </p>
+            </>
           ) : (
             <ActionForm
               action={chooseTemplate}

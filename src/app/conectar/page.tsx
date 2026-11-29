@@ -28,7 +28,7 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
       "Pagar a alguien de tu lista",
       "Convertir entre monedas",
       "Mover a rendimientos (simulado en la demo)",
-      "Tu mandato decide: sale solo, te pregunta o lo frena",
+      "Tu mandato decide: sale sola, te pide permiso o la frena",
     ],
   },
   { title: "Puede frenar", tone: "done", items: ["Congelar tu tarjeta si ve un cobro raro"] },

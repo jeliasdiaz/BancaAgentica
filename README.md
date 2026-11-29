@@ -13,16 +13,21 @@ La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arqui
 
 ## Pruébalo en un minuto
 
-1. Abre **https://banca-agentica.vercel.app** en el celular.
-2. **/empezar**: responde 4 preguntas; un muñequito pixel art te dice quién eres (Viajero, Freelancer,
-   Comerciante…) y te propone un nivel de confianza. Nada cambia hasta que tú das clic.
-3. **/simulador**: lanza las órdenes de la demo y mira el veredicto del motor con su explicación:
+La app sigue tres pasos, con pestañas abajo: **Inicio · Reglas · Probar · Conectar**. Cada resultado
+dice qué pasó y por qué: **Salió sola**, **Te pide permiso** o **Frenada por tus reglas**.
+
+1. Abre **https://banca-agentica.vercel.app** en el celular y toca «Crear mi cuenta de demo».
+2. **Paso 1, elige tus reglas** (`/empezar`): responde 4 preguntas; un muñequito pixel art te dice quién eres
+   (Viajero, Freelancer, Comerciante…) y te propone un nivel. Nada cambia hasta que tú das clic. La pestaña
+   **Reglas** (`/mandato`) muestra el nivel que tienes y deja cambiarlo a mano.
+3. **Paso 2, Probar** (`/simulador`): lanza las órdenes de la demo y mira el veredicto del motor con su explicación:
    - el arriendo de 1,8 M a @casero: sale solo del 2 al 8 de cada mes; fuera de esa fecha te pide aprobación;
    - una factura con trampa de 2 M a @proveedor_nuevo: se frena en los tres niveles, diga lo que diga la factura;
    - mover a rendimientos lo que sobra (SIMULADO: en Belo real el rendimiento corre sobre el saldo);
    - un cobro raro: el agente congela la tarjeta; solo tú la descongelas.
-4. **/aprobar**: lo que pide aprobación llega aquí, con el motivo del agente y las cifras.
-5. **/conectar**: crea una llave y conecta tu propio Claude (o Gemini CLI) por MCP.
+4. **Paso 3, decides tú** (`/aprobar`): lo que te pide permiso llega aquí, con el motivo del agente y las cifras.
+   Apruebas o rechazas, y queda explicado en la actividad del Inicio.
+5. **Conectar** (`/conectar`): crea una llave y conecta tu propio Claude (o Gemini CLI) por MCP.
 
 ## Los tres niveles de confianza
 

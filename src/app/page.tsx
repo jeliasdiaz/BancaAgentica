@@ -7,7 +7,7 @@ import { DemoSteps } from "@/components/demo-steps";
 import { TimeLeft } from "@/components/time-left";
 import { ChevronRight, SectionTitle, Skeleton, Tone, Wordmark } from "@/components/ui";
 import { formatAmount } from "@/domain/money";
-import { blocksOf, STATUS, templateName, templateSummary, timeOf, titleOf } from "@/lib/present";
+import { blocksOf, statusOf, templateName, templateSummary, timeOf, titleOf } from "@/lib/present";
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
@@ -43,6 +43,8 @@ async function HomeContent() {
   const { account, balances, card, mandate, pendingApprovals, recentActivity } = overview;
   const pending = pendingApprovals.length;
   const activity = recentActivity.filter((op) => op.status !== "pending_approval").slice(0, 8);
+  // Version 1 is the mandate the demo account was seeded with: nobody has chosen a level yet.
+  const freshMandate = mandate.version === 1 && mandate.status !== "revoked";
 
   return (
     <>
@@ -70,11 +72,12 @@ async function HomeContent() {
             <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
               Cuando tu agente pida algo que tus reglas no dejan pasar solo, aparece aquí para que lo decidas.
             </p>
+            {/* One primary step: the profile test while the mandate is the seeded one, the simulator after. */}
             <Link
-              href="/simulador"
+              href={freshMandate ? "/empezar" : "/simulador"}
               className="btn-press mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
             >
-              Haz que tu agente pida un pago
+              {freshMandate ? "Paso 1: elige tus reglas" : "Paso 2: haz que tu agente pida un pago"}
             </Link>
           </>
         ) : null}
@@ -91,7 +94,7 @@ async function HomeContent() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] leading-snug font-medium">{titleOf(op, mandate.recipients)}</span>
                   <span className="mt-0.5 block text-sm text-wait">
-                    {op.approvalExpiresAt ? <TimeLeft until={op.approvalExpiresAt} /> : "Esperando tu aprobación"}
+                    {op.approvalExpiresAt ? <TimeLeft until={op.approvalExpiresAt} /> : "Te pide permiso"}
                   </span>
                 </span>
                 <span className="text-sm font-medium text-accent">{canDecide ? "Revisar" : "Ver"}</span>
@@ -160,19 +163,27 @@ async function HomeContent() {
 
       <section className="mt-10">
         <SectionTitle aside={mandate.status === "revoked" ? "Revocado" : `Versión ${mandate.version}`}>
-          Tu mandato: {templateName(mandate.template)}
+          Tus reglas: «{templateName(mandate.template)}»
         </SectionTitle>
         <p className="max-w-prose text-[15px] leading-6 text-ink-2">{templateSummary(mandate.template)}</p>
         <p className="mt-2 text-sm text-ink-2">
           Destinatarios permitidos: {mandate.recipients.map((r) => r.displayName).join(", ") || "ninguno"}.
         </p>
-        <Link href="/empezar" className="mt-3 inline-flex h-11 items-center text-[15px] font-medium text-accent">
-          ¿No sabes si es la tuya? Haz el test de perfil
-        </Link>
+        <div className="mt-2 flex flex-wrap gap-x-5">
+          <Link href="/mandato" className="inline-flex h-11 items-center text-[15px] font-medium text-accent">
+            Ver o cambiar tus reglas
+          </Link>
+          <Link href="/empezar" className="inline-flex h-11 items-center text-[15px] font-medium text-accent">
+            Hacer el test de perfil
+          </Link>
+        </div>
       </section>
 
-      <section className="mt-10">
+      <section id="actividad" className="mt-10 scroll-mt-4">
         <SectionTitle>Actividad</SectionTitle>
+        {activity.length > 0 ? (
+          <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">Cada movimiento dice qué pasó y qué regla lo decidió.</p>
+        ) : null}
         {activity.length === 0 ? (
           <p className="text-[15px] leading-6 text-ink-2">
             Todavía no hay movimientos. Lo que haga o pida tu agente queda aquí, con el porqué.{" "}
@@ -185,7 +196,7 @@ async function HomeContent() {
           <ul className="rounded-2xl border border-line bg-surface">
             {activity.map((op) => {
               const blocks = blocksOf(op, account, mandate.template);
-              const status = STATUS[op.status];
+              const status = statusOf(op.status, op.verdict, op.kind);
               return (
                 <li key={op.id} className="border-b border-line px-4 py-3.5 last:border-b-0">
                   <div className="flex items-start justify-between gap-3">

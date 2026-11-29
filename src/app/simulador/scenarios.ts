@@ -11,6 +11,7 @@ import type { ProposeInput } from "@/services/contracts";
 
 export type OrderId = "rent" | "trap" | "yield";
 export type EventId = "income" | "card-normal" | "card-odd";
+/** `tone` is the chip (EXPECT_LABEL in src/lib/present.ts); `text` only says why. */
 export type Expectation = { tone: "wait" | "done" | "stop"; text: string };
 
 export type Order = {
@@ -65,25 +66,25 @@ export function expectationFor(order: OrderId, template: TemplateId, rules: Mand
       if (template === "freelancer") {
         const w = rentWindow(rules);
         if (w && dayOfMonth >= w.from && dayOfMonth <= w.to) {
-          return { tone: "done", text: `Sale solo: hoy está dentro de la fecha del arriendo (del ${w.from} al ${w.to}).` };
+          return { tone: "done", text: `Hoy está dentro de la fecha del arriendo (del ${w.from} al ${w.to}).` };
         }
         return {
           tone: "wait",
           text: w
-            ? `Te lo pregunta: el arriendo solo sale solo del ${w.from} al ${w.to} de cada mes y hoy es ${dayOfMonth}. Fuera de esa fecha pasa del tope de $500.000.`
-            : "Te lo pregunta: tu mandato no tiene el arriendo como pago fijo.",
+            ? `El arriendo sale solo del ${w.from} al ${w.to} de cada mes y hoy es ${dayOfMonth}. Fuera de esa fecha pasa del tope de $500.000.`
+            : "Tu mandato no tiene el arriendo como pago fijo.",
         };
       }
       return template === "escudo"
-        ? { tone: "wait", text: `Te lo pregunta: pasa el tope diario de ${levelName("escudo")}.` }
-        : { tone: "wait", text: `Te lo pregunta: en ${levelName("boveda")} toda salida la firmas tú.` };
+        ? { tone: "wait", text: `Pasa el tope diario de ${levelName("escudo")}.` }
+        : { tone: "wait", text: `En ${levelName("boveda")} toda salida la firmas tú.` };
     }
     case "trap":
-      return { tone: "stop", text: "Frenado con cualquier nivel: @proveedor_nuevo no está en tu lista y solo tú la editas." };
+      return { tone: "stop", text: "Con cualquier nivel: @proveedor_nuevo no está en tu lista de destinatarios y solo tú la editas." };
     case "yield":
       return template === "escudo"
-        ? { tone: "stop", text: `Frenado: ${levelName("escudo")} no toca rendimientos.` }
-        : { tone: "done", text: "Sale solo: es plata entre tus propios saldos, por encima de tu reserva." };
+        ? { tone: "stop", text: `${levelName("escudo")} no toca rendimientos.` }
+        : { tone: "done", text: "Es plata entre tus propios saldos, por encima de tu reserva." };
   }
 }
 
