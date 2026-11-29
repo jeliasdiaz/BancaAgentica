@@ -1,0 +1,96 @@
+/* VALE · identidad tomada de docs/DESIGN.md: papel, tinta y un solo acento */
+:root {
+  --paper: #F6F4EF;
+  --sheet: #FCFBF8;
+  --ink: #1A1915;
+  --ink2: #5B574F;
+  --muted: #6B665D;
+  --line: #E2DED5;
+  --line2: #CFC9BD;
+  --accent: #0B5D4B;
+  --accent-tint: #E3EFEA;
+  --wait: #8A4B00;
+  --wait-tint: #F6EBDC;
+  --stop: #A3261C;
+  --stop-tint: #F6E1DE;
+  --dark-ink: #EDEBE4;
+  --dark-ink2: #A8A499;
+}
+
+body { font-family: 'Geist', Arial, sans-serif; color: var(--ink); }
+
+section {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Geist', Arial, sans-serif;
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+}
+section.dark { background: var(--ink); color: var(--dark-ink); }
+section.green { background: var(--accent); color: var(--paper); }
+
+/* Tipografía: 140 / 72 / 44 / 32 / 24 */
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin: 0 0 24px; }
+.dark .eyebrow { color: #4BB08F; }
+.green .eyebrow { color: #BFE3D6; }
+
+.display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 140px; line-height: 1; letter-spacing: -2px; margin: 0; }
+h2 { font-size: 72px; font-weight: 600; line-height: 1.05; letter-spacing: -1.5px; margin: 0; }
+h3 { font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -0.5px; margin: 0; }
+.serif { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+.lead { font-size: 32px; line-height: 1.4; color: var(--ink2); margin: 0; }
+.dark .lead { color: var(--dark-ink2); }
+.green .lead { color: #D6EDE5; }
+.body { font-size: 32px; line-height: 1.35; margin: 0; }
+.small { font-size: 24px; line-height: 1.4; color: var(--muted); margin: 0; }
+.dark .small { color: var(--dark-ink2); }
+
+/* Pie de página fijo */
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.foot p { font-size: 24px; color: var(--muted); margin: 0; }
+.dark .foot p { color: var(--dark-ink2); }
+.green .foot p { color: #BFE3D6; }
+
+/* Composición */
+.head { display: flex; flex-direction: column; margin-bottom: 64px; }
+.split { display: flex; gap: 96px; align-items: center; flex: 1; }
+.col { flex: 1; display: flex; flex-direction: column; }
+
+/* Hojas (tarjetas) */
+.sheet { background: var(--sheet); border: 2px solid var(--line); border-radius: 24px; padding: 40px; display: flex; flex-direction: column; }
+.sheet .small { margin-top: 12px; }
+
+/* Etiquetas de veredicto: el color siempre lleva su palabra */
+.pill { font-size: 24px; font-weight: 600; padding: 10px 22px; border-radius: 999px; margin: 0; display: inline-block; }
+.pill-ok { background: var(--accent-tint); color: var(--accent); }
+.pill-wait { background: var(--wait-tint); color: var(--wait); }
+.pill-stop { background: var(--stop-tint); color: var(--stop); }
+
+.rule { border: none; border-top: 2px solid var(--line); margin: 0; }
+
+/* Movimiento: llega suave, nada en bucle junto al texto */
+.rise { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.fade { animation: fade 700ms ease both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Test de perfil */
+.persona { width: 212px; box-sizing: border-box; padding: 28px 16px; align-items: center; }
+.pname { font-size: 24px; font-weight: 600; line-height: 1.25; text-align: center; margin: 16px 0 0; }
+
+/* Matriz de veredictos */
+.matrix { width: 100%; font-size: 28px; color: var(--ink); }
+.c-ok { color: #0B5D4B; }
+.c-wait { color: #8A4B00; }
+.c-stop { color: #A3261C; }
+
+/* Pie de página: frase de marca, suelta y en cursiva */
+.foot { align-items: center; }
+.tagline { display: flex; align-items: center; gap: 16px; }
+.tagline .dot { width: 14px; height: 14px; background: #0B5D4B; }
+.foot .tag { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 32px; color: #0B5D4B; margin: 0; }
+.dark .tagline .dot { background: #4BB08F; }
+.dark .foot .tag { color: #4BB08F; }
+.green .tagline .dot { background: #BFE3D6; }
+.green .foot .tag { color: #F6F4EF; }
