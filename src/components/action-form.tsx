@@ -29,8 +29,11 @@ const VARIANTS: Record<Variant, string> = {
   danger: "border border-stop/40 bg-surface text-stop font-medium hover:bg-stop-tint",
 };
 
+/** Belo's main action is a pill (docs/DESIGN.md); a height in `extra` replaces the default one. */
 export function buttonClass(variant: Variant = "secondary", extra = "") {
-  return `btn-press inline-flex h-11 items-center justify-center rounded-xl px-4 text-[15px] disabled:opacity-60 ${VARIANTS[variant]} ${extra}`;
+  const shape = variant === "primary" ? "rounded-full" : "rounded-control";
+  const height = /(^|\s)h-/.test(extra) ? "" : variant === "primary" ? "h-12" : "h-11";
+  return `btn-press inline-flex ${height} items-center justify-center ${shape} px-4 text-[15px] disabled:opacity-60 ${VARIANTS[variant]} ${extra}`;
 }
 
 export function ActionForm({

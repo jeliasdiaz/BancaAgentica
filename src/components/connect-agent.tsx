@@ -42,9 +42,9 @@ export function ConnectAgent() {
     return (
       <div className="rounded-2xl border border-accent/40 bg-accent-tint px-4 py-4">
         <p className="text-[15px] font-semibold text-ink">Llave lista para «{created.label}»</p>
-        <p className="mt-1 text-sm leading-6 text-ink-2">Cópiala ahora: no la guardamos y no la vas a volver a ver.</p>
-        <Copyable label="URL del conector (Claude.ai)" value={created.mcpUrl} />
-        <Copyable label="Comando (Claude Code)" value={created.claudeCode} />
+        <p className="mt-1 text-sm leading-6 text-ink-2">Cópiala ahora y pégala en tu IA (paso 2): no la guardamos y no la vas a volver a ver.</p>
+        <Copyable label="Dirección del conector (para Claude.ai)" value={created.mcpUrl} />
+        <Copyable label="Comando (para Claude Code)" value={created.claudeCode} />
         <button type="button" onClick={() => setCreated(null)} className={buttonClass("secondary", "mt-4 w-full")}>
           Ya la copié
         </button>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
 import { ConnectAgent, DisconnectAgent } from "@/components/connect-agent";
 import { OwnDemoNotice } from "@/components/demo-account";
 import { PageShell, Sheet } from "@/components/page-shell";
@@ -19,7 +20,7 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
   {
     title: "Puede ver",
     tone: "quiet",
-    items: ["Tu mandato y sus límites", "Tus saldos", "Cotizaciones para convertir", "Tus operaciones y su explicación"],
+    items: ["Tu mandato y sus límites", "Tus saldos", "Precios para convertir", "Tus operaciones y su explicación"],
   },
   {
     title: "Puede proponer",
@@ -39,12 +40,19 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
   },
 ];
 
+/** What to ask once connected: plain words, the same orders as the simulator's scenes. */
+const EXAMPLES = [
+  "Paga el arriendo de diciembre a @casero.",
+  "Paga el internet de este mes a @internet-hogar.",
+  "¿Cuánto me puedes pagar hoy sin preguntarme?",
+];
+
 export default function ConnectPage() {
   return (
     <PageShell
       step="Paso 2 de 3, con una IA real (opcional)"
-      title="Conecta tu agente"
-      lead="Dale a Claude (u otra IA) una llave para pedir operaciones en esta cuenta. Siempre dentro de tus reglas, y la quitas cuando quieras. Sin IA a mano, usa el simulador."
+      title="Conecta una IA de verdad"
+      lead="Cuatro pasos para que Claude (u otra IA) pida operaciones en esta cuenta, siempre dentro de tus reglas. Sin IA a mano, usa el simulador."
     >
       <Suspense fallback={<ConnectSkeleton />}>
         <ConnectContent />
@@ -63,11 +71,62 @@ async function ConnectContent() {
 
   return (
     <>
-      <section className="mt-8">
+      <ol className="mt-8 grid gap-3">
+        <ConnectStep n={1} title="Crea una llave">
+          <p className="mb-3 text-sm leading-6 text-ink-2">
+            <span className="font-medium text-ink">Una llave es un código secreto</span> que deja a tu IA pedir cosas en esta cuenta, solo
+            dentro de tus reglas. No es tu clave de Belo y la quitas cuando quieras.
+          </p>
+          {readOnly ? (
+            <OwnDemoNotice why="Las llaves de esta cuenta solo las crea su dueño. Crea tu propia cuenta y conecta tu agente ahí." />
+          ) : (
+            <>
+              {shared ? (
+                <p className="mb-3 text-sm leading-6 text-wait">Eres el dueño de la cuenta compartida: la llave sirve para la demo en vivo.</p>
+              ) : null}
+              <ConnectAgent />
+            </>
+          )}
+        </ConnectStep>
+
+        <ConnectStep n={2} title="Pégala en tu IA">
+          <ul className="grid gap-3 text-sm leading-6 text-ink-2">
+            <li>
+              <span className="font-medium text-ink">En Claude.ai:</span> Personalizar → Conectores → Agregar conector personalizado. Pega la
+              dirección del conector, elige «No sign-in» y no agregues nada más.
+            </li>
+            <li>
+              <span className="font-medium text-ink">En Claude Code:</span> copia el comando y córrelo en tu terminal.
+            </li>
+          </ul>
+        </ConnectStep>
+
+        <ConnectStep n={3} title="Pídele algo, con tus palabras">
+          <ul className="grid gap-2">
+            {EXAMPLES.map((example) => (
+              <li key={example}>
+                <p className="inline-block max-w-full rounded-card rounded-tl-md bg-ink px-4 py-2 text-[15px] leading-6 text-paper">{example}</p>
+              </li>
+            ))}
+          </ul>
+        </ConnectStep>
+
+        <ConnectStep n={4} title="Decide tú lo que te pregunte">
+          <p className="text-sm leading-6 text-ink-2">
+            Lo chico y permitido sale solo. Lo que pasa de tus reglas te llega al inicio para que lo apruebes o lo rechaces. Lo
+            prohibido sale frenado, aunque la IA insista.
+          </p>
+          <Link href="/" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-accent">
+            Ir al inicio
+          </Link>
+        </ConnectStep>
+      </ol>
+
+      <section className="mt-10">
         <SectionTitle aside={`${active.length}`}>Agentes conectados</SectionTitle>
         {active.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
-            Ningún agente tiene llave todavía. Crea una abajo, pégala en Claude y pídele que pague algo: lo que tus reglas no dejen pasar solo te llega al inicio para aprobar.
+          <p className="rounded-card border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
+            Ninguna IA tiene llave todavía. Cuando crees una, aparece aquí y la puedes quitar con un toque.
           </p>
         ) : (
           <Sheet>
@@ -102,45 +161,8 @@ async function ConnectContent() {
       </section>
 
       <section className="mt-10">
-        <SectionTitle>Nueva llave</SectionTitle>
-        {readOnly ? (
-          <OwnDemoNotice why="Las llaves de esta cuenta solo las crea su dueño. Crea tu propia cuenta y conecta tu agente ahí." />
-        ) : (
-          <>
-            {shared ? (
-              <p className="mb-3 max-w-prose text-sm leading-6 text-wait">
-                Eres el dueño de la cuenta compartida: la llave sirve para la demo en vivo.
-              </p>
-            ) : null}
-            <ConnectAgent />
-          </>
-        )}
-      </section>
-
-      <section className="mt-10">
-        <SectionTitle>Cómo pegarla</SectionTitle>
-        <Sheet>
-          <ol className="divide-y divide-line text-[15px] leading-6 text-ink">
-            <li className="px-4 py-3.5">
-              <p className="font-medium">En Claude.ai</p>
-              <p className="mt-1 text-sm text-ink-2">
-                Personalizar → Conectores → Agregar conector personalizado. Pega la URL del conector, elige «No sign-in» y no agregues
-                encabezados.
-              </p>
-            </li>
-            <li className="px-4 py-3.5">
-              <p className="font-medium">En Claude Code</p>
-              <p className="mt-1 text-sm text-ink-2">Copia el comando de la llave y córrelo en tu terminal.</p>
-            </li>
-          </ol>
-        </Sheet>
-      </section>
-
-      <section className="mt-10">
-        <SectionTitle>Qué puede hacer tu agente</SectionTitle>
-        <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">
-          Con la llave, tu agente usa estas herramientas. Lo que mueve plata siempre pasa por tu mandato.
-        </p>
+        <SectionTitle>Qué puede y qué no puede tu IA</SectionTitle>
+        <p className="mb-3 max-w-prose text-sm leading-6 text-ink-2">Lo que mueve plata siempre pasa por tus reglas.</p>
         <Sheet>
           <dl className="divide-y divide-line">
             {CAPABILITIES.map((group) => (
@@ -164,13 +186,31 @@ async function ConnectContent() {
   );
 }
 
+/** One numbered step of connecting a real AI: number, title, and what to do. */
+function ConnectStep({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <li className="rounded-card border border-line bg-surface px-4 py-4">
+      <h2 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
+        <span aria-hidden className="num grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm text-paper">
+          {n}
+        </span>
+        <span>
+          <span className="sr-only">Paso {n}: </span>
+          {title}
+        </span>
+      </h2>
+      <div className="mt-3">{children}</div>
+    </li>
+  );
+}
+
 function ConnectSkeleton() {
   return (
     <div className="mt-8" aria-busy="true" aria-label="Cargando tus agentes">
       <Skeleton className="h-5 w-44" />
-      <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-24 w-full rounded-card" />
       <Skeleton className="mt-10 h-5 w-32" />
-      <Skeleton className="mt-4 h-28 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-28 w-full rounded-card" />
     </div>
   );
 }
