@@ -11,15 +11,15 @@ Una sola historia de punta a punta: **Camila, diseñadora freelance en Barranqui
 paga en pesos** (persona ficticia). Graban dos voces, sin cámara: Eduardo cuenta la historia; Jose
 muestra la demo y defiende el negocio.
 
-| Bloque | Tiempo | Diapositivas (número del pie) | Elemento de la guía | Voz |
+| Bloque | Tiempo | Diapositivas | Elemento de la guía | Voz |
 |---|---|---|---|---|
-| 1 · Necesidad | 0:00-0:50 | 01 y 02 | 1. Necesidad, problema y oportunidad | Eduardo |
-| 2 · Solución | 0:50-1:50 | 03, 04, 05 y su captura | 2. Solución | Eduardo |
-| 3 · Demo en vivo | 1:50-4:00 | 06, luego la app con Claude (§2) | Demo de punta a punta | Jose |
-| 4 · Impacto e innovación | 4:00-4:45 | 07, su captura y 08 | 3. Impacto, propuesta de valor e innovación | Eduardo |
-| 5 · Mercado y competencia | 4:45-5:30 | 09 y 10 | 4. Mercado y competencia | Eduardo |
-| 6 · Equipo y negocio | 5:30-6:30 | 11 y 12 | 5. Equipo y 6. Modelo de negocio | Jose |
-| 7 · Llamado a la acción | 6:30-7:00 | 13 | 7. Llamado a la acción | Eduardo |
+| 1 · Necesidad | 0:00-0:50 | 1 y 2 | 1. Necesidad, problema y oportunidad | Eduardo |
+| 2 · Solución | 0:50-1:50 | 3, 4, 5 y 6 | 2. Solución | Eduardo |
+| 3 · Demo en vivo | 1:50-4:00 | 7, luego la app con Claude (§2) | Demo de punta a punta | Jose |
+| 4 · Impacto e innovación | 4:00-4:45 | 8, 9 y 10 | 3. Impacto, propuesta de valor e innovación | Eduardo |
+| 5 · Mercado y competencia | 4:45-5:30 | 11 y 12 | 4. Mercado y competencia | Eduardo |
+| 6 · Equipo y negocio | 5:30-6:30 | 13 y 14 | 5. Equipo y 6. Modelo de negocio | Jose |
+| 7 · Llamado a la acción | 6:30-7:00 | 15 | 7. Llamado a la acción | Eduardo |
 
 Lo que se dice en cada bloque:
 
@@ -61,9 +61,9 @@ del piloto.
 
 | Dato | Cifra | Fuente | Ojo |
 |---|---|---|---|
-| Independientes en Colombia que reciben pagos en dólares | de 20 % a 34 % en 18 meses | Datos de Deel en [La República](https://www.larepublica.co/finanzas/alrededor-de-34-de-los-freelancers-prefiere-cobrar-su-trabajo-en-dolares-y-no-en-pesos-4408708) | Es la cifra de Camila: "uno de cada tres" (diapositivas 02 y 09) |
-| Compras de stablecoins en exchanges con ARS, BRL y COP | más de la mitad de la actividad | Chainalysis, citado por [The Block](https://www.theblock.co/newsletters/layer-one/2026-06-04-layer-one-latam-stablecoin-revolution-410809) | Diapositiva 09 |
-| Usuarios de Belo en la región | más de 3 millones | Edwin Rager, cofundador, en La República (jun 2026), según la diapositiva 09 | Es lo que dice la empresa, no una cifra auditada: se dice «según su cofundador». Falta el enlace al artículo |
+| Independientes en Colombia que reciben pagos en dólares | de 20 % a 34 % en 18 meses | Datos de Deel en [La República](https://www.larepublica.co/finanzas/alrededor-de-34-de-los-freelancers-prefiere-cobrar-su-trabajo-en-dolares-y-no-en-pesos-4408708) | Es la cifra de Camila: "uno de cada tres" (diapositivas 2 y 11) |
+| Compras de stablecoins en exchanges con ARS, BRL y COP | más de la mitad de la actividad | Chainalysis, citado por [The Block](https://www.theblock.co/newsletters/layer-one/2026-06-04-layer-one-latam-stablecoin-revolution-410809) | Diapositiva 11 |
+| Usuarios de Belo en la región | más de 3 millones | Edwin Rager, cofundador, en La República (jun 2026), según la diapositiva 11 | Es lo que dice la empresa, no una cifra auditada: se dice «según su cofundador». Falta el enlace al artículo |
 | Registros nuevos en Belo | ~2 millones en 2024; ~500.000 en lo que iba de 2025 | Su cofundador, en [Applicantes](https://applicantes.com/belo-app-que-es/) | Son registros, no usuarios activos |
 | Independientes en LatAm que ya cobran en stablecoins | 15 % | Encuesta de Stripe a ~2.000 trabajadores independientes de 20 países, fines de 2025, citada por [Ruul](https://ruul.io/blog/crypto-payments-freelancers) | No se usa: falta revisar el informe original de Stripe |
 | Los que citan la protección contra la inflación como razón para usarlos (LatAm) | 32 % | La misma encuesta de Stripe | Ídem |
@@ -109,15 +109,14 @@ simulador, en «Más pruebas».
 ## 4. Diapositivas (#31, #40)
 
 15 diapositivas en HTML estático en [`public/pitch/`](../public/pitch/), servidas por la misma app en
-`/pitch/index.html`. Por el número del pie:
+`/pitch/index.html`. El número del pie coincide con el contador del visor:
 
-01 Portada · 02 Necesidad: el mes de Camila · 03 Solución: el portero · 04 Tres niveles de confianza ·
-05 Test de perfil, y su captura «Eres Freelancer» · 06 La matriz · 07 Antes y después, y su captura de la
-actividad · 08 Innovación: el agente propone, el código decide · 09 Mercado · 10 Competencia ·
-11 Equipo · 12 Modelo de negocio · 13 Cierre.
+1 Portada · 2 Necesidad: el mes de Camila · 3 Solución: el portero · 4 Tres niveles de confianza ·
+5 Test de perfil · 6 Captura «Eres Freelancer» · 7 La matriz · 8 Antes y después · 9 Captura de la
+actividad · 10 Innovación: el agente propone, el código decide · 11 Mercado · 12 Competencia ·
+13 Equipo · 14 Modelo de negocio · 15 Cierre.
 
-Las dos capturas llevan el número del pie de la diapositiva que acompañan, así que el contador del visor
-va dos números adelante desde la 06. La copia anterior en pitch-mandatos.vercel.app quedó desactualizada.
+La copia anterior en pitch-mandatos.vercel.app quedó desactualizada.
 
 ## 5. Antes de entregar (#41, #42)
 
