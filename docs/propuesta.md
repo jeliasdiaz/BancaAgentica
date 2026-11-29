@@ -1,4 +1,6 @@
-# Mandatos para Belo · Propuesta final
+# VALE · para Belo · Propuesta final
+
+> El producto se llamó «Mandatos para Belo» durante el hackatón y pasó a llamarse **VALE** (Vigila, Aprueba, Limita, Explica). Técnicamente implementa mandatos.
 
 > **Reto:** Belo, banca agéntica · Hackathon 30X
 > **Entrega:** domingo 29 nov 2026, 12:00 p. m. (pitch, demo y repositorio público)

@@ -11,6 +11,8 @@ La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arqui
 
 **Diapositivas del pitch (13):** [VALE · para Belo · Pitch Hackathon 30X](https://pitch-mandatos.vercel.app).
 
+**Video de la demo (2 min):** [VALE · para Belo, en Google Drive](https://drive.google.com/file/d/1EZXk38n5q-E9N0FwyJn6WANKdTZMCLbl/view).
+
 ## Pruébalo en un minuto
 
 La app sigue tres pasos, con pestañas abajo: **Inicio · Reglas · Probar · Conectar**. Cada resultado
