@@ -1,6 +1,6 @@
 # VALE · para Belo
 
-**Vale para Belo: tu agente propone, tú das el vale.** VALE significa **V**igila, **A**prueba, **L**imita y **E**xplica. Reto Belo · Banca agéntica · Hackathon 30X. Técnicamente, VALE implementa mandatos (como AP2) para agentes de IA. La capa de permisos que deja que cualquier agente de IA
+**Vale para Belo: tu agente propone, tú das el vale.** VALE significa **V**igila, **A**prueba, **L**imita y **E**xplica. Reto Belo · Banca agéntica · Hackathon 30X. Técnicamente, VALE implementa mandatos (como AP2) para agentes de IA: es la capa de permisos que deja que cualquier agente de IA
 (Claude, ChatGPT…) opere una cuenta de Belo sin riesgo. La persona firma un mandato (qué puede hacer
 el agente, con qué límites y hasta cuándo); el agente propone; un motor de reglas decide `auto`,
 `aprobar` o `bloquear`; lo importante lo aprueba la persona desde el celular, y todo queda explicado
@@ -58,9 +58,9 @@ Pitch, guion de la demo y fuentes de las cifras: [docs/pitch.md](docs/pitch.md).
 | Paso ([arquitectura §17](docs/arquitectura.md#17-orden-de-construcción)) | Estado |
 |---|---|
 | 1. Motor, plantillas y matriz en tests | Listo: `src/domain/engine/` |
-| 2. Esquema Drizzle y migración en Supabase | Listo (falta la semilla de demo): `src/db/`, `drizzle/` |
+| 2. Esquema Drizzle y migración en Supabase | Listo: `src/db/` y `drizzle/` (5 migraciones), con la cuenta de demo sembrada |
 | 3. `operations.propose()` con Belo simulado y precios | Listo: `src/services/` en memoria (`SERVICES=fake`) y con Postgres (`SERVICES=db`, #9), con precios en vivo de Belo |
-| 4. Servidor MCP | Listo: `src/mcp/`, `/api/mcp` y `/api/mcp/<token>`, con las 9 herramientas del núcleo (faltan las de suscripciones y cambiar el mandato) |
+| 4. Servidor MCP | Listo: `src/mcp/`, `/api/mcp` y `/api/mcp/<token>`, con 10 herramientas (faltan las de suscripciones y cambiar el mandato) |
 | 5. Interfaz móvil: pendientes y aprobar | Listo: inicio, /aprobar, /mandato, /simulador, /conectar y /empezar (PR #77 y #85) |
 | 6. Deploy en Vercel y conexión desde Claude.ai | Listo: https://banca-agentica.vercel.app, conectado desde Claude.ai |
 
