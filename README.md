@@ -9,7 +9,7 @@ con cifras del registro.
 La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arquitectura en
 [docs/arquitectura.md](docs/arquitectura.md).
 
-**Diapositivas del pitch (13):** [VALE · para Belo · Pitch Hackathon 30X](https://banca-agentica.vercel.app/pitch/index.html) (copia en `public/pitch/`).
+**Diapositivas del pitch (15):** [VALE · para Belo · Pitch Hackathon 30X](https://banca-agentica.vercel.app/pitch/index.html) (copia en `public/pitch/`).
 
 **Video de la demo (2 min):** [VALE · para Belo, en Google Drive](https://drive.google.com/file/d/1n2ZWMVymOqLGKdda8_GqQA5yKnqEIQ4H/view).
 
