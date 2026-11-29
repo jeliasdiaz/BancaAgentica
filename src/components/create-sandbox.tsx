@@ -3,8 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-/** A visitor's own seeded account, where they are the person who decides. */
-export function CreateSandbox() {
+/**
+ * A visitor's own seeded account, where they are the person who decides. With `then`, the browser
+ * goes there once the account exists (the tour sends people straight to step 1); otherwise the
+ * current page re-renders as theirs.
+ */
+export function CreateSandbox({
+  then,
+  label = "Crear mi cuenta de demo",
+  onCreated,
+}: {
+  then?: string;
+  label?: string;
+  onCreated?: () => void;
+}) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "creating" | "error">("idle");
 
@@ -12,6 +24,11 @@ export function CreateSandbox() {
     setState("creating");
     const res = await fetch("/api/demo", { method: "POST" }).catch(() => null);
     if (!res?.ok) return setState("error");
+    if (then) {
+      onCreated?.();
+      router.push(then);
+      return;
+    }
     router.refresh();
     setState("idle");
   }
@@ -24,7 +41,7 @@ export function CreateSandbox() {
         disabled={state === "creating"}
         className="btn-press h-12 w-full rounded-xl bg-accent text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
-        {state === "creating" ? "Creando…" : "Crear mi cuenta de demo"}
+        {state === "creating" ? "Creando tu cuenta…" : label}
       </button>
       {state === "error" ? (
         <p role="alert" className="mt-2 text-sm text-stop">

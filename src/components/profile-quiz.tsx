@@ -66,13 +66,43 @@ export function ProfileQuiz({
           <p className="mt-1 max-w-prose text-[15px] leading-6 text-ink-2">{leader.tagline}</p>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-accent/40 bg-accent-tint px-4 py-4">
-          <p className="text-[17px] font-semibold text-ink">Te proponemos el nivel «{templateNames[template]}»</p>
-          <p className="mt-0.5 text-sm text-ink-2">Tu perfil es quién eres; el nivel es cuánto le dejas hacer a tu agente.</p>
-          <p className="mt-1 text-[15px] leading-6 text-ink">{leader.why}</p>
+        <div className="mt-4 rounded-2xl border border-accent/40 bg-accent-tint px-4 py-4">
+          <p className="text-sm font-medium text-accent">Tu nivel</p>
+          <p className="mt-0.5 text-[20px] leading-tight font-semibold tracking-tight text-ink">«{templateNames[template]}»</p>
+          <p className="mt-2 text-[15px] leading-6 text-ink">{leader.why}</p>
+          <p className="mt-2 text-sm leading-6 text-ink-2">Tu perfil es cómo usas tu plata; el nivel es cuánto le dejas hacer a tu agente.</p>
         </div>
 
-        <h3 className="mt-8 mb-2 text-[15px] font-semibold text-ink">Lo que haría este nivel con tu plata</h3>
+        <div className="mt-4 grid gap-3">
+          {!canDecide ? (
+            readOnlyNotice
+          ) : isCurrent ? (
+            // After "Usar este nivel" the page re-renders here: say it took, and hand over step 2.
+            <>
+              <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-[15px] leading-6 text-ink">
+                Listo, paso 1 hecho: tu agente ya sigue el nivel «{templateNames[template]}».
+              </p>
+              <Link href="/simulador" className={buttonClass("primary", "h-12 w-full no-underline")}>
+                Paso 2: haz que tu agente pida algo
+              </Link>
+              <p className="text-sm leading-6 text-ink-2">En el simulador eliges un pedido y ves si sale solo, te pide permiso o se frena.</p>
+            </>
+          ) : (
+            <>
+              <ActionForm
+                action={chooseTemplate}
+                fields={{ template }}
+                label="Usar este nivel"
+                pendingLabel="Guardando tus reglas…"
+                variant="primary"
+                buttonExtra="w-full h-12"
+              />
+              <p className="text-sm leading-6 text-ink-2">Después sigue el paso 2: ponerlo a prueba en el simulador.</p>
+            </>
+          )}
+        </div>
+
+        <h3 className="mt-8 mb-2 text-[15px] font-semibold text-ink">Qué hace tu agente con este nivel</h3>
         <dl className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {rulesByTemplate[template].map((line) => (
             <div key={line.label} className="px-4 py-3">
@@ -93,36 +123,16 @@ export function ProfileQuiz({
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <p className="mt-2 text-sm leading-6 text-ink-2">Hoy tu mandato usa las reglas del nivel «{templateNames[template]}», sin estos ajustes.</p>
+            <p className="mt-2 text-sm leading-6 text-ink-2">Hoy tus reglas son las del nivel «{templateNames[template]}», sin estos ajustes.</p>
           </>
         ) : null}
 
         <div className="mt-8 grid gap-3">
-          {!canDecide ? (
-            readOnlyNotice
-          ) : isCurrent ? (
-            // After "Usar este nivel" the page re-renders here: say it took, and hand over step 2.
-            <>
-              <p role="status" className="rounded-xl border border-line bg-surface px-4 py-3 text-[15px] leading-6 text-ink">
-                Listo: tu agente usa el nivel «{templateNames[template]}».{" "}
-                <Link href="/mandato" className="text-accent">
-                  Ver tus reglas
-                </Link>
-              </p>
-              <Link href="/simulador" className={buttonClass("primary", "h-12 w-full no-underline")}>
-                Paso 2: haz que tu agente pida algo
-              </Link>
-            </>
-          ) : (
-            <ActionForm
-              action={chooseTemplate}
-              fields={{ template }}
-              label="Usar este nivel"
-              pendingLabel="Cambiando tu mandato…"
-              variant="primary"
-              buttonExtra="w-full h-12"
-            />
-          )}
+          {canDecide ? (
+            <Link href="/mandato" className={buttonClass("secondary", "w-full no-underline")}>
+              Ver o ajustar tus reglas
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={() => {

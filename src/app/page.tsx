@@ -1,9 +1,12 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { unfreezeCard } from "@/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CreateSandbox } from "@/components/create-sandbox";
-import { DemoSteps } from "@/components/demo-steps";
+import { DemoSteps, type StepsProgress } from "@/components/demo-steps";
+import { TOUR_COOKIE } from "@/components/tour-cookie";
 import { TimeLeft } from "@/components/time-left";
 import { ChevronRight, SectionTitle, Skeleton, Tone, Wordmark } from "@/components/ui";
 import { formatAmount } from "@/domain/money";
@@ -11,9 +14,10 @@ import { blocksOf, statusOf, templateName, templateSummary, timeOf, titleOf } fr
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
-// Inicio (docs/arquitectura.md §8): one line on what this is and for whom, what waits for the person,
-// one primary next step, the demo path in three steps, then the card, balances, the mandate and the
-// activity, each explained from the record.
+// Inicio (docs/arquitectura.md §8): one line on what this is and for whom. A visitor who may not
+// decide here and has not seen the tour goes to /como-funciona (it sets TOUR_COOKIE when finished or
+// skipped). Otherwise: what waits for the person, where they are in the 3-step demo path with one
+// primary next step, then the card, balances, the mandate and the activity, explained from the record.
 
 export default function Home() {
   return (
@@ -26,8 +30,11 @@ export default function Home() {
           Deja que un agente de IA use tu cuenta de Belo, con reglas que pones tú
         </h1>
         <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
-          Esas reglas son tu mandato: lo que el agente hace solo, lo que te pregunta antes y lo que nunca puede hacer.
-          Aquí lo pruebas con plata de mentira.
+          Tú decides qué hace solo, qué te tiene que preguntar y qué nunca puede hacer. Aquí lo pruebas con plata de
+          mentira.{" "}
+          <Link href="/como-funciona" className="font-medium text-accent">
+            ¿Cómo funciona? Un minuto
+          </Link>
         </p>
       </section>
       <Suspense fallback={<HomeSkeleton />}>
@@ -38,13 +45,17 @@ export default function Home() {
 }
 
 async function HomeContent() {
+  const store = await cookies();
   const { accountId, shared, canDecide } = await currentAccount();
+  if (!store.has(TOUR_COOKIE) && !canDecide) redirect("/como-funciona");
   const overview = await getServices().getAccountOverview(accountId);
   const { account, balances, card, mandate, pendingApprovals, recentActivity } = overview;
   const pending = pendingApprovals.length;
   const activity = recentActivity.filter((op) => op.status !== "pending_approval").slice(0, 8);
   // Version 1 is the mandate the demo account was seeded with: nobody has chosen a level yet.
   const freshMandate = mandate.version === 1 && mandate.status !== "revoked";
+  const progress = progressOf(freshMandate, recentActivity);
+  const next = nextStep(progress.current, pendingApprovals[0]?.id);
 
   return (
     <>
@@ -55,32 +66,39 @@ async function HomeContent() {
         </p>
         <h2 className="mt-1 text-[20px] leading-tight font-semibold tracking-tight text-balance">
           {!canDecide
-            ? "Para probarlo, crea tu cuenta de demo"
-            : pending === 0
-              ? "Nada por aprobar"
-              : `Tienes ${pending} ${pending === 1 ? "operación" : "operaciones"} por aprobar`}
+            ? "Para probarlo, crea tu cuenta de prueba"
+            : pending > 0
+              ? `Tu agente te pide permiso para ${pending === 1 ? "1 cosa" : `${pending} cosas`}`
+              : progress.current === 4
+                ? "Ya lo probaste todo"
+                : `Vas en el paso ${progress.current} de 3`}
         </h2>
         {!canDecide ? (
           <div className="mt-2">
             <p className="max-w-prose text-[15px] leading-6 text-ink-2">
-              Aquí solo decide su dueño. En tu cuenta, en un toque, apruebas, rechazas y conectas tu propio agente.
+              Esta cuenta es de todos y aquí solo decide su dueño. La tuya se crea en un toque, con plata de mentira, y
+              empiezas por el paso 1.
             </p>
-            <CreateSandbox />
-          </div>
-        ) : pending === 0 ? (
-          <>
-            <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
-              Cuando tu agente pida algo que tus reglas no dejan pasar solo, aparece aquí para que lo decidas.
-            </p>
-            {/* One primary step: the profile test while the mandate is the seeded one, the simulator after. */}
-            <Link
-              href={freshMandate ? "/empezar" : "/simulador"}
-              className="btn-press mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
-            >
-              {freshMandate ? "Paso 1: elige tus reglas" : "Paso 2: haz que tu agente pida un pago"}
+            <CreateSandbox then="/empezar" label="Crear mi cuenta y empezar" />
+            <Link href="/como-funciona" className="mt-2 inline-flex h-11 items-center text-[15px] font-medium text-accent">
+              Ver otra vez cómo funciona
             </Link>
+          </div>
+        ) : (
+          <>
+            <StepBar progress={progress} />
+            <p className="mt-3 max-w-prose text-[15px] leading-6 text-ink-2">{next.hint}</p>
+            {pending === 0 ? (
+              // One primary step: the first one not done yet.
+              <Link
+                href={next.href}
+                className="btn-press mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-4 text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
+              >
+                {next.label}
+              </Link>
+            ) : null}
           </>
-        ) : null}
+        )}
       </section>
 
       {pending > 0 ? (
@@ -105,7 +123,7 @@ async function HomeContent() {
         </ul>
       ) : null}
 
-      <DemoSteps />
+      <DemoSteps progress={canDecide ? progress : undefined} />
 
       <section className="mt-10">
         <SectionTitle>Tarjeta</SectionTitle>
@@ -223,6 +241,74 @@ async function HomeContent() {
         )}
       </section>
     </>
+  );
+}
+
+type Activity = Awaited<ReturnType<ReturnType<typeof getServices>["getAccountOverview"]>>["recentActivity"];
+
+/**
+ * Where this account is in the demo path, read from its own record: 1 = a level chosen (the seeded
+ * mandate is version 1), 2 = the agent asked for something, 3 = the person decided on a request.
+ */
+function progressOf(freshMandate: boolean, activity: Activity): StepsProgress {
+  const done = [
+    !freshMandate,
+    activity.length > 0,
+    activity.some((op) => op.status === "rejected" || (op.status === "executed" && op.verdict === "needs_approval")),
+  ] as const;
+  const first = done.indexOf(false);
+  return { done, current: first === -1 ? 4 : ((first + 1) as 1 | 2 | 3) };
+}
+
+function nextStep(current: StepsProgress["current"], pendingId: string | undefined): { href: string; label: string; hint: string } {
+  if (pendingId) {
+    return { href: `/aprobar/${pendingId}`, label: "Paso 3: decide", hint: "Tus reglas no lo dejaron salir solo. Tócalo abajo y di sí o no." };
+  }
+  switch (current) {
+    case 1:
+      return {
+        href: "/empezar",
+        label: "Paso 1: elige tus reglas",
+        hint: "Responde 4 preguntas y te proponemos qué puede hacer tu agente solo y qué te tiene que preguntar.",
+      };
+    case 2:
+      return {
+        href: "/simulador",
+        label: "Paso 2: haz que tu agente pida algo",
+        hint: "En el simulador eliges un pedido (pagar el arriendo, una factura con trampa…) y ves qué deciden tus reglas.",
+      };
+    case 3:
+      return {
+        href: "/simulador",
+        label: "Paso 3: pide algo que necesite tu permiso",
+        hint: "En el simulador, elige un pedido marcado «Te pide permiso». Después lo apruebas o lo rechazas aquí.",
+      };
+    default:
+      return {
+        href: "/conectar",
+        label: "Conecta tu propia IA",
+        hint: "Viste los tres caminos: sale sola, te pide permiso y frenada por tus reglas. Ahora prueba con una IA de verdad.",
+      };
+  }
+}
+
+/** Three segments, filled up to the steps already done. */
+function StepBar({ progress }: { progress: StepsProgress }) {
+  const doneCount = progress.done.filter(Boolean).length;
+  return (
+    <div
+      role="progressbar"
+      aria-label="Tu recorrido"
+      aria-valuemin={0}
+      aria-valuemax={3}
+      aria-valuenow={doneCount}
+      aria-valuetext={`${doneCount} de 3 pasos hechos`}
+      className="mt-3 flex gap-1.5"
+    >
+      {progress.done.map((done, i) => (
+        <span key={i} className={`h-1.5 flex-1 rounded-full ${done ? "bg-accent" : "bg-line"}`} />
+      ))}
+    </div>
   );
 }
 
