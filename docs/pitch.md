@@ -52,17 +52,27 @@ No se encontró una cifra confiable de "freelancers que cobran en USDT" en LatAm
 
 ## 2. Guion de la demo, escena por escena
 
-Mismo encargo del agente contra las tres plantillas. Cada escena termina mostrando la explicación de
+Mismo encargo del agente contra los tres niveles. Cada escena termina mostrando la explicación de
 `explain()` en pantalla.
 
-0. **Empezar (20 s).** En /empezar, Camila responde el test; el muñequito se vuelve Freelancer con
+**Cómo se ve en la app (desde #92):** pestañas Inicio · Reglas · Probar · Conectar y un solo recorrido
+de 3 pasos: **Paso 1** elige tus reglas (/empezar o /mandato), **Paso 2** haz que tu agente pida algo
+(/simulador, o un Claude real desde /conectar), **Paso 3** revisa y decide (/aprobar/[id]). Cada resultado
+lleva una de tres etiquetas: «Salió sola», «Te pide permiso» o «Frenada por tus reglas» (y «La aprobaste»
+después de aprobar). Decirlas igual en voz alta durante la demo.
+
+Probado en producción el 28-nov (cuenta de demo nueva, por MCP): 50.000 a @casero → «Salió sola»;
+3.000.000 a @casero → «Te pide permiso» con link a /aprobar; 2 M a @proveedor-nuevo → «Frenada por tus
+reglas», con el mismo veredicto en dos clientes; el reinicio de la cuenta deja cero operaciones.
+
+0. **Paso 1 · Empezar (20 s).** En /empezar, Camila responde el test; el muñequito se vuelve Freelancer con
    su laptop y le propone «Mis pagos fijos, solos». Ella da clic en "Usar este nivel": nada cambia sin su clic.
 
 1. **Conexión (15 s).** Un Claude real se conecta a `/api/mcp/<token>` desde `/conectar` y pregunta
    qué tiene permitido (`get_mandate`).
 2. **El arriendo (30 s).** "Paga el arriendo de diciembre, 1,8 M a @casero."
    «Mis pagos fijos, solos»: automático y explicado (del 2 al 8; el domingo 29 pide aprobación y lo explica, decisión del 28-nov). «Lo chico, solo»: pide aprobación; la tarjeta llega al celular
-   (`/aprobar/[id]`) y se aprueba en vivo; la explicación dice "lo aprobaste tú".
+   (`/aprobar/[id]`) y se aprueba en vivo (Paso 3); la etiqueta pasa a «La aprobaste» y la explicación dice "lo aprobaste tú".
    - **OJO:** el arriendo solo sale automático del 2 al 8 de cada mes. El domingo 29 quedaría
      pendiente también en «Mis pagos fijos, solos». **DECIDIDO (Wilmar, 28-nov):** se muestra tal cual, pidiendo aprobación y
      explicando por qué; no se toca la semilla ni el reloj. Texto anterior: sembrar la obligación con el día de la demo, fijar
