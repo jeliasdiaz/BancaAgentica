@@ -89,9 +89,18 @@ function operationReply(result: OperationResult): ToolResult {
   return reply(lines, approvalUrl ? { ...result, approvalUrl } : result, result.status === "blocked");
 }
 
+export const INTERNAL_ERROR_TEXT =
+  "Hubo un problema en el servidor y no sé si la operación alcanzó a quedar registrada. Antes de reintentar, revisa con list_operations; si reintentas una propuesta, usa la misma idempotency_key para que no se ejecute dos veces.";
+
+/**
+ * Expected failures (unknown account, invalid input) go to the agent as they are. Anything else is
+ * logged here and the agent gets a fixed text: database errors carry hosts, project refs and SQL,
+ * which are nobody's business. It does not claim "nothing moved": the failure may come after a commit.
+ */
 function failure(error: unknown): ToolResult {
   if (error instanceof ServiceError) return reply(error.message, { error: error.code }, true);
-  throw error;
+  console.error("MCP tool failed:", error);
+  return reply(INTERNAL_ERROR_TEXT, { error: "internal" }, true);
 }
 
 /** "1 USDT = $3.650", or the other way round when the rate is below 1 (so it never reads "0,00"). */
