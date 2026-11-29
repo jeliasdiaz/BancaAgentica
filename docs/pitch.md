@@ -63,7 +63,7 @@ del piloto.
 |---|---|---|---|
 | Independientes en Colombia que reciben pagos en dólares | de 20 % a 34 % en 18 meses | Datos de Deel en [La República](https://www.larepublica.co/finanzas/alrededor-de-34-de-los-freelancers-prefiere-cobrar-su-trabajo-en-dolares-y-no-en-pesos-4408708) | Es la cifra de Camila: "uno de cada tres" (diapositivas 2 y 11) |
 | Compras de stablecoins en exchanges con ARS, BRL y COP | más de la mitad de la actividad | Chainalysis, citado por [The Block](https://www.theblock.co/newsletters/layer-one/2026-06-04-layer-one-latam-stablecoin-revolution-410809) | Diapositiva 11 |
-| Usuarios de Belo en la región | más de 3 millones | Edwin Rager, cofundador, en La República (jun 2026), según la diapositiva 11 | Es lo que dice la empresa, no una cifra auditada: se dice «según su cofundador». Falta el enlace al artículo |
+| Usuarios de Belo en la región | más de 3 millones | Edwin Rager, cofundador, en La República (jun 2026), en [La República](https://www.larepublica.co/finanzas/edwin-rager-cofundador-de-belo-destaco-que-colombia-es-su-tercer-mercado-4418421) (22-jun-2026): «entre 3,3 y 3,5 millones» | Es lo que dice la empresa, no una cifra auditada: se dice «según su cofundador» (diapositiva 11) |
 | Registros nuevos en Belo | ~2 millones en 2024; ~500.000 en lo que iba de 2025 | Su cofundador, en [Applicantes](https://applicantes.com/belo-app-que-es/) | Son registros, no usuarios activos |
 | Independientes en LatAm que ya cobran en stablecoins | 15 % | Encuesta de Stripe a ~2.000 trabajadores independientes de 20 países, fines de 2025, citada por [Ruul](https://ruul.io/blog/crypto-payments-freelancers) | No se usa: falta revisar el informe original de Stripe |
 | Los que citan la protección contra la inflación como razón para usarlos (LatAm) | 32 % | La misma encuesta de Stripe | Ídem |
@@ -104,7 +104,7 @@ simulador, en «Más pruebas».
   fijos, solos»; solo el conector de VALE activo en Claude, y la primera pregunta enviada antes de grabar
   para que no salga la pantalla de inicio de Claude.ai. Un ensayo con cronómetro, y otro reinicio antes
   de la toma buena.
-- Enlace del video: pendiente; se agrega al README cuando esté en Drive.
+- Video final (2:18, con la escena de Claude real por MCP): [Google Drive](https://drive.google.com/file/d/1n2ZWMVymOqLGKdda8_GqQA5yKnqEIQ4H/view), enlazado en el README.
 
 ## 4. Diapositivas (#31, #40)
 
@@ -130,6 +130,6 @@ Revisado el 29-nov:
 - [x] `/api/mcp` sin token responde 401, y un pago a un destinatario fuera de la lista sale frenado
   (probado por MCP en producción).
 - [x] CI de `main` en verde, con build; 424 pruebas.
-- [ ] Video grabado y enlazado en el README.
+- [x] Video grabado, público con enlace y enlazado en el README.
 - [ ] Formulario de HackRadar: lo envía el equipo.
 - [ ] Después de la entrega: rotar la contraseña de la base y el token del MCP de la demo.
