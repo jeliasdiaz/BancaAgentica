@@ -25,7 +25,7 @@ export default function StartPage() {
     <PageShell
       step="Paso 1 de 3"
       title="Elige tus reglas"
-      lead="Cuatro preguntas y te proponemos un nivel para tu agente: qué hace solo, qué te pregunta y qué nunca hace. No cambia nada hasta que tú lo elijas."
+      lead="Cuatro preguntas sobre cómo usas tu plata, una por pantalla. Al final te decimos tu nivel: qué hace tu agente solo y qué te tiene que preguntar. Nada cambia hasta que tú lo elijas."
     >
       <Suspense fallback={<QuizSkeleton />}>
         <QuizContent />
@@ -48,7 +48,7 @@ async function QuizContent() {
       currentTemplate={mandate.status === "revoked" ? null : mandate.template}
       templateNames={templateNames}
       rulesByTemplate={rulesByTemplate}
-      readOnlyNotice={<OwnDemoNotice why="Para usar este nivel, crea tu propia cuenta de demo y vuelve a hacer el test ahí." />}
+      readOnlyNotice={<OwnDemoNotice why="Para usar este nivel, crea tu cuenta de prueba: tus respuestas se quedan." />}
     />
   );
 }
