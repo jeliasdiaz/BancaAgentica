@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// The app's navigation: a tab bar where the thumb lands. /aprobar/[id] hides it so its two
+// The app's navigation: a tab bar where the thumb lands. /aprobar/[id] and /como-funciona hide it so its two
 // decision buttons own the bottom of the screen; that page has its own way back to Inicio.
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
@@ -32,7 +32,7 @@ const TABS: { href: string; label: string; icon: ReactNode }[] = [
 
 export function AppNav() {
   const pathname = usePathname();
-  if (pathname.startsWith("/aprobar")) return null;
+  if (pathname.startsWith("/aprobar") || pathname.startsWith("/como-funciona")) return null;
 
   return (
     <>
