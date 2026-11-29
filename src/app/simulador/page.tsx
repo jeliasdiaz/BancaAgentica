@@ -21,8 +21,9 @@ export const metadata: Metadata = { title: "Simulador · Mandatos para Belo" };
 export default function SimulatorPage() {
   return (
     <PageShell
-      title="Simulador"
-      lead="Haz de agente o de mundo exterior y mira cómo decide tu mandato. Todo pasa por el motor real, con plata de mentira."
+      step="Paso 2 de 3"
+      title="Haz que tu agente pida algo"
+      lead="Aquí haces tú de agente, sin IA real: elige qué tan suelto va, pídele algo y mira qué deciden tus reglas. Sale solo, te pregunta o se frena. Plata de mentira."
     >
       <Suspense fallback={<SimulatorSkeleton />}>
         <SimulatorContent />
@@ -45,14 +46,14 @@ async function SimulatorContent() {
       ) : null}
 
       <section className="mt-8">
-        <SectionTitle aside={revoked ? "Revocado" : undefined}>Plantilla del mandato</SectionTitle>
+        <SectionTitle aside={revoked ? "Revocado" : undefined}>1. Qué tan suelto va tu agente</SectionTitle>
         <p className="mb-3 text-sm leading-6 text-ink-2">
-          Cambia de plantilla para recorrer la matriz: el mismo encargo, tres respuestas.{" "}
+          Cambia de nivel y repite el mismo pedido: tres niveles, tres respuestas.{" "}
           <Link href="/mandato" className="text-accent">
             Ver las reglas
           </Link>
         </p>
-        <div role="group" aria-label="Plantilla" className="grid gap-2 sm:grid-cols-3">
+        <div role="group" aria-label="Nivel de las reglas" className="grid gap-2 sm:grid-cols-3">
           {Object.values(TEMPLATES).map((t) => {
             const current = t.id === mandate.template && !revoked;
             return current || readOnly ? (
@@ -73,14 +74,14 @@ async function SimulatorContent() {
         {pendingApprovals.length > 0 ? (
           <p className="mt-3 text-sm">
             <Link href="/" className="text-wait">
-              {pendingApprovals.length === 1 ? "Tienes 1 operación por aprobar" : `Tienes ${pendingApprovals.length} operaciones por aprobar`}
+              {pendingApprovals.length === 1 ? "Paso 3: tienes 1 operación por aprobar en el inicio" : `Paso 3: tienes ${pendingApprovals.length} operaciones por aprobar en el inicio`}
             </Link>
           </p>
         ) : null}
       </section>
 
       <section className="mt-10">
-        <SectionTitle>Encargos del agente</SectionTitle>
+        <SectionTitle>2. Lo que pide tu agente</SectionTitle>
         <ol className="grid gap-3">
           {ORDERS.map((order, i) => {
             const expected = revoked
@@ -90,7 +91,7 @@ async function SimulatorContent() {
               <li key={order.id}>
                 <Sheet className="px-4 py-4">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-ink-2">Encargo {i + 1}</p>
+                    <p className="text-sm font-medium text-ink-2">Pedido {i + 1}</p>
                     {order.simulated ? (
                       <span className="rounded-md bg-wait-tint px-1.5 py-0.5 text-xs font-semibold tracking-wide text-wait">SIMULADO</span>
                     ) : null}
@@ -105,7 +106,7 @@ async function SimulatorContent() {
                     <ActionForm
                       action={runOrder}
                       fields={{ order: order.id }}
-                      label="Proponer"
+                      label="Que tu agente lo pida"
                       pendingLabel="El motor está decidiendo…"
                       variant="primary"
                       className="mt-3"
@@ -120,7 +121,7 @@ async function SimulatorContent() {
 
       <section className="mt-10">
         <SectionTitle aside={card.status === "frozen" ? <Tone tone="stop">Tarjeta congelada</Tone> : "Tarjeta activa"}>
-          Pasa algo afuera
+          3. Pasa algo afuera
         </SectionTitle>
         {card.status === "frozen" ? (
           <p className="mb-3 text-sm leading-6 text-ink-2">
@@ -138,7 +139,7 @@ async function SimulatorContent() {
                 <h3 className="text-[15px] leading-snug font-semibold text-ink">{event.title}</h3>
                 <p className="mt-1 text-sm leading-6 text-ink-2">{event.hint}</p>
                 {readOnly ? null : (
-                  <ActionForm action={runEvent} fields={{ event: event.id }} label="Disparar" pendingLabel="Enviando…" className="mt-3" />
+                  <ActionForm action={runEvent} fields={{ event: event.id }} label="Que pase" pendingLabel="Enviando…" className="mt-3" />
                 )}
               </Sheet>
             </li>

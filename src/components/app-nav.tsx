@@ -15,12 +15,12 @@ const TABS: { href: string; label: string; icon: ReactNode }[] = [
   },
   {
     href: "/mandato",
-    label: "Mandato",
+    label: "Reglas",
     icon: <path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5ZM9 12l2.2 2.2L15.5 10" />,
   },
   {
     href: "/simulador",
-    label: "Simulador",
+    label: "Probar",
     icon: <path d="M8 5.5v13l10-6.5-10-6.5Z" />,
   },
   {

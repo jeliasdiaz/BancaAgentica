@@ -42,8 +42,9 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
 export default function ConnectPage() {
   return (
     <PageShell
+      step="Paso 2 de 3, con una IA real (opcional)"
       title="Conecta tu agente"
-      lead="Dale a Claude (u otro agente) una llave para proponer operaciones en esta cuenta. Siempre dentro de tu mandato, y la quitas cuando quieras."
+      lead="Dale a Claude (u otra IA) una llave para pedir operaciones en esta cuenta. Siempre dentro de tus reglas, y la quitas cuando quieras. Sin IA a mano, usa el simulador."
     >
       <Suspense fallback={<ConnectSkeleton />}>
         <ConnectContent />
@@ -66,7 +67,7 @@ async function ConnectContent() {
         <SectionTitle aside={`${active.length}`}>Agentes conectados</SectionTitle>
         {active.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
-            Ningún agente tiene llave todavía. Crea una abajo y pégala en Claude.
+            Ningún agente tiene llave todavía. Crea una abajo, pégala en Claude y pídele que pague algo: lo que tus reglas no dejen pasar solo te llega al inicio para aprobar.
           </p>
         ) : (
           <Sheet>
