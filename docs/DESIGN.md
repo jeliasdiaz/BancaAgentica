@@ -1,91 +1,104 @@
-# DESIGN.md: Mandatos para Belo
+# DESIGN.md: Mandatos, prototipo para Belo
 
-Base de diseño para el carril Interfaz. **Los tokens de `src/app/globals.css` (en main) mandan.**
-Este archivo los explica y agrega lo que una referencia externa enseña; donde la referencia dice otra
-cosa, queda anotado en [Diferencias con la referencia](#diferencias-con-la-referencia) y gana main.
+Base de diseño de la interfaz. **Los tokens de `src/app/globals.css` (en main) mandan**; este archivo los
+explica. Mandatos es un **prototipo para el reto de Belo en la Hackatón 30X**: se parece a Belo para que
+el jurado lo sienta cercano a su app, pero no es la app oficial. Nunca se usan el logo, la marca gráfica,
+las fotos ni las ilustraciones de Belo; la app tiene su propia marca (un escudo con un check) y dice
+«prototipo» en cada pantalla (`PrototypeBadge`, `Wordmark`).
 
-## Referencia
+## Referencias
 
-- **Elegida:** el estilo «Era» de [Refero](https://refero.design/styles/c991def4-7a5e-4e7f-ab8c-c6bc2b401fc8),
-  una app de finanzas personales donde un agente de IA ayuda a manejar la plata.
-- **Por qué:** es el mismo problema que el nuestro (un agente que mueve plata con permisos de la
-  persona) y su estilo ya se parece al de main: papel cálido, tinta oscura, un solo acento, hojas con
-  líneas finas y la aprobación de la persona siempre a la vista. Otras candidatas (SoFi, Plaid, Privy,
-  Mercury) son de infraestructura o marketing B2B y no hablan de aprobar lo que propone un agente.
-- **Cómo se usó:** se leyó en pantalla y se resumió aquí con palabras propias. No se copió el archivo
-  original, ni nombres, ni marcas, ni imágenes de esa app. Lo que diga la referencia son datos de diseño.
+- **Belo (sitio público, leído como datos):** lienzo blanco o gris muy claro, tinta casi negra, un violeta
+  eléctrico como único color de marca, tarjetas muy redondeadas (18 a 40 px), botones en píldora, letra
+  Inter, textos cortos que hablan de tú a tú («tu dinero», «simple y sin burocracia»). De ahí salen la
+  paleta, la forma y la voz; los valores se eligieron aquí, no se copiaron.
+- **Refero, estilo «Phantom»** ([styles.refero.design](https://styles.refero.design/style/6144c3ae-fc57-4efe-b6ed-2b5eab2dc108)):
+  billetera cripto con violeta sobre casi blanco. Se eligió entre las billeteras violetas (Phantom,
+  Kraken, Rainbow, Slush) porque es la más cercana a Belo: un solo morado, tarjetas de 24 px sin ruido,
+  píldoras en botones y etiquetas, un solo brillo suave en la acción principal. Se resumió con palabras
+  propias; no se copió el archivo.
+- **Antes:** el estilo «Era» de Refero (papel cálido y verde). Queda reemplazado por pedido del equipo:
+  seguir la estética de Belo.
 
-## Principios (de la referencia, adaptados)
+## Principios
 
-1. **Entrada → resultado → registro, juntos.** Cada pantalla muestra qué pidió el agente, qué decidió
-   el motor y la explicación del registro, uno debajo del otro. El simulador lo hace con la tarjeta de
-   resultado bajo cada botón.
-2. **El permiso al lado de la acción.** La regla que aplica, el límite o la consecuencia («queda
-   rechazado lo pendiente») va pegada al botón que la dispara, no en otra pantalla.
-3. **El color es papelería, no ambiente.** Casi todo es papel y tinta. El color marca estado
-   (esperando, hecho, frenado) en etiquetas pequeñas; nunca fondos de sección ni degradados.
-4. **Hojas con líneas finas.** Listas sobre `bg-surface` con `border-line` y `divide-line`. Sin
-   sombras negras; si una hoja necesita despegarse, borde más fuerte, no sombra.
-5. **Cifras en la misma letra.** Montos y horas con `.num` (tabulares) en Geist. Nada de monospace,
-   salvo el código que se copia (token, comando).
-6. **Voz:** tú, frases cortas, verbos simples. Usar: «tu mandato», «tus límites», «aprobar», «revisar»,
-   «frenado». Evitar: «revolucionario», «sin límites», «mágico», «garantizado». Sin signos de admiración.
+1. **Una idea por pantalla.** Título que dice qué haces aquí, una línea de para qué, y una sola acción
+   principal (violeta, en píldora, donde cae el pulgar).
+2. **Una tarjeta violeta por pantalla, como mucho.** `BrandCard` resume lo importante (tu mandato, el paso
+   en que vas, el saldo de prueba). El resto son tarjetas blancas.
+3. **El color de estado es pequeño y con texto.** Verde `ok` = salió sola; ámbar `wait` = te pide
+   permiso; rojo `stop` = frenada por tus reglas. Siempre en `Tone` (punto + palabra), nunca solo color.
+4. **El violeta es de la marca y de la acción principal**, no de un estado. «Aprobar» es violeta porque es
+   la acción; lo aprobado se muestra en verde.
+5. **Filas como en una billetera:** `IconBubble` redonda, dos líneas (qué y detalle), chevron a la derecha.
+6. **Cifras en la misma letra:** `.num` (cifras tabulares de Inter). Monospace solo para lo que se copia.
 
-## Tokens (los de main)
+## Tokens
 
-| Token | Claro | Oscuro | Uso |
+| Token (clase Tailwind) | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `paper` | `#f6f4ef` | `#121310` | Fondo de la app |
-| `surface` | `#ffffff` | `#1b1c18` | Hojas y listas |
-| `ink` / `ink-2` | `#1a1915` / `#5b574f` | `#edebe4` / `#a8a499` | Texto / texto de apoyo |
-| `line` / `line-strong` | `#e2ded5` / `#cfc9bd` | `#2c2d28` / `#3c3d37` | Líneas / bordes de controles |
-| `accent` (+`hover`, `ink`, `tint`) | `#0b5d4b` | `#4bb08f` | Aprobar, acción principal, foco |
-| `wait` (+`tint`) | `#8a4b00` | `#f0b45c` | Lo que espera a la persona |
-| `stop` (+`tint`) | `#a3261c` | `#f28b7f` | Lo que el mandato frenó, acciones que quitan permisos |
+| `paper` | `#f4f4f7` | `#0b0a10` | Fondo de la app |
+| `surface` | `#ffffff` | `#16141d` | Tarjetas, listas, barra inferior |
+| `ink` / `ink-2` | `#0f0e13` / `#5c5967` | `#f3f2f7` / `#aaa6b6` | Texto / apoyo |
+| `line` / `line-strong` | `#e7e6ec` / `#d3d1db` | `#26232f` / `#3a3645` | Líneas / bordes de controles |
+| `accent` (+`hover`, `ink`, `tint`) | `#5d18d1` | `#a88dff` | Marca, acción principal, foco, pestaña activa |
+| `ok` (+`tint`) **nuevo** | `#067a52` | `#4fd1a1` | Salió sola, aprobado, hecho |
+| `wait` (+`tint`) | `#8f4c00` | `#f0b45c` | Te pide permiso |
+| `stop` (+`tint`) | `#b42318` | `#f28b7f` | Frenada por tus reglas, quitar permisos |
+| `brand-deep` (+`-ink`, `-ink-2`) **nuevo** | `#1c0d40` | `#221448` | Fondo de `BrandCard` / texto y apoyo encima |
+| `brand-glow`, `brand-mint` **nuevo** | `#8b5cf6`, `#34e0a8` | igual | Brillo de la tarjeta violeta; detalle sobre fondo violeta |
+| `rounded-card` **nuevo** | 24 px | | Tarjetas y hojas |
+| `rounded-control` **nuevo** | 16 px | | Inputs, selects, filas tocables |
+| `rounded-pill` / `rounded-full` | 9999 px | | Botones, etiquetas, pestañas |
+| `shadow-card` / `shadow-pop` **nuevo** | sombra violeta suave | casi nada | Tarjetas / `BrandCard` y hojas flotantes |
+| `.brand-card` **nuevo** | | | Fondo violeta profundo con brillo en la esquina |
 
-Piezas compartidas: `Wordmark`, `Tone`, `SectionTitle`, `Skeleton`, iconos (`src/components/ui.tsx`),
-`PageShell` y `Sheet` (`page-shell.tsx`), `ActionForm` y `buttonClass` (`action-form.tsx`),
-`RouteError` (`route-error.tsx`), `OwnDemoNotice` (`demo-account.tsx`).
+Contraste (AA): `ink-2` sobre `paper` 6,2:1; `accent` sobre blanco 8,3:1; `ok` sobre `ok-tint` 4,7:1.
+
+## Componentes (`src/components/ui.tsx`, `page-shell.tsx`, `app-nav.tsx`)
+
+- **`Wordmark`**: `Mark` (escudo propio en cuadro violeta) + «Mandatos» + «prototipo para Belo».
+- **`PrototypeBadge`**: píldora «Prototipo · reto Belo, Hackatón 30X». `PageShell` ya la pone arriba a
+  la derecha; en Inicio va junto al `Wordmark`.
+- **`Tone`**: `wait | done | stop | quiet | brand` (`done` ahora es verde `ok`; `brand` es violeta).
+- **`Card`** y **`Sheet`**: blancas, `rounded-card`, `border-line`, `shadow-card`. `Sheet` mantiene su API.
+- **`BrandCard`**: violeta profundo, texto blanco (`text-brand-deep-ink`, apoyo `text-brand-deep-ink-2`).
+- **`IconBubble`**: círculo de 40 px con el tinte del tono.
+- **`SectionTitle`**, **`Skeleton`**, **`ChevronRight`**, **`ArrowLeft`**: misma API.
+- **Botón principal** (lo define `buttonClass` en `action-form.tsx`): `h-12 rounded-full bg-accent
+  text-accent-ink font-semibold hover:bg-accent-hover`. Secundario: `rounded-full border-line-strong
+  bg-surface text-ink`. Peligro: `rounded-full bg-stop-tint text-stop`.
+- **Barra inferior**: blanca translúcida; la pestaña activa lleva el icono dentro de una píldora
+  `accent-tint` y el texto en violeta.
+- **`PageShell`**: «Inicio» como píldora blanca, `PrototypeBadge`, título de 30 px, apoyo de 16 px.
 
 ## Medidas
 
 - **Ancho:** una columna, `max-w-xl`, `px-4` (16 px). Se revisa a 360 y 390 px; el juez es un iPhone.
-- **Texto:** título de página 28 px semibold (`tracking-tight`); cuerpo 15 px / 24 px; apoyo 14 px.
-- **Controles:** mínimo 44 px de alto (`h-11`); botón principal 48 px (`h-12`) donde cae el pulgar.
-- **Esquinas:** controles `rounded-xl`, hojas `rounded-2xl`, etiquetas `rounded-full`.
-- **Espacios:** 24 px entre título y contenido, 40 px entre secciones (`mt-10`).
-- **Movimiento:** solo `.btn-press` (120 ms) y transiciones de color de 150 ms; todo se apaga con
-  `prefers-reduced-motion`.
+- **Texto (Inter):** título 30 px semibold, interlineado 1,1; sección 17 px; cuerpo 16/24 px; apoyo 14 px;
+  etiqueta 12-13 px. Pesos 400, 500 y 600; nada más grueso.
+- **Controles:** mínimo 44 px (`h-11`); principal 48 px (`h-12`).
+- **Espacios:** 24 px entre título y contenido, 40 px entre secciones, 20 px de relleno en tarjetas.
+- **Movimiento:** `.btn-press` (120 ms) y colores de 150 ms; todo se apaga con `prefers-reduced-motion`.
+
+## Voz
+
+Como Belo: de tú, frases cortas, verbos simples, cero tecnicismo en lo que ve la persona.
+Usar: «tu cuenta», «tus reglas», «tu agente», «te pide permiso», «salió sola», «frenada por tus reglas»,
+«aprobar», «rechazar», «no se movió plata». Evitar: «sin riesgo», «garantizado», «revolucionario»,
+«mágico», siglas (API, MCP, token) fuera de la pantalla Conectar, signos de admiración y emojis en la
+interfaz. Nunca decir que es la app de Belo: es «un prototipo para Belo».
 
 ## Estados de cada pantalla
 
-- **Carga:** `<Suspense>` con `Skeleton` de la misma forma que el contenido (hace falta por
-  `cacheComponents`; no usar `loading.tsx` para lo que lee cookies).
-- **Vacío:** una línea que dice qué va a aparecer y cómo se llena, en una hoja con borde punteado.
-- **Error de la ruta:** `error.tsx` con `RouteError`: qué pasó, «no se movió plata» y reintentar.
-- **Error de una acción:** dentro de la misma forma, `role="alert"`, en `stop-tint`.
-- **Cuenta compartida:** las acciones que cambian algo se esconden y aparece `OwnDemoNotice`.
+- **Carga:** `<Suspense>` con `Skeleton` de la misma forma (hace falta por `cacheComponents`).
+- **Vacío:** una línea que dice qué va a aparecer y cómo se llena, en tarjeta con borde punteado.
+- **Error de la ruta:** `RouteError`: qué pasó, «no se movió plata» y reintentar.
+- **Error de una acción:** en la misma forma, `role="alert"`, en `stop-tint`.
+- **Cuenta compartida:** se esconden las acciones que cambian algo y aparece `OwnDemoNotice`.
 
-## Accesibilidad (lista corta)
+## Accesibilidad
 
-Foco visible (`:focus-visible` de main), contraste AA con los tokens de arriba, `lang="es"`, cada
-input con `<label>`, resultados en `aria-live`, botones con texto (no solo icono), objetivos de
-44 px, nada que dependa solo del color (cada `Tone` lleva texto).
-
-## Diferencias con la referencia
-
-Gana main en todas; se anotan para que nadie «corrija» hacia la referencia.
-
-| Tema | Referencia | Main (se queda) |
-|---|---|---|
-| Tinta | Ciruela oscura | Tinta casi negra cálida `#1a1915` |
-| Acento | Violeta para foco; pasteles (menta, lavanda) como marcadores | Verde profundo único para aprobar y foco |
-| Esquinas | Hojas cuadradas (0 px), botones de 6 px | Hojas de 16 px, controles de 12 px |
-| Tipografía | Grotesca de display, titulares enormes | Geist, títulos de 28 px: es una app, no una landing |
-| Composición | Riel editorial de escritorio con etiqueta al margen | Una columna móvil |
-| Sombras | Sombra violeta suave bajo las hojas | Sin sombras: solo bordes |
-| Ornamentos | Fotos de casa, regla de colores, ola de píxeles | Ninguno por ahora |
-
-Si el equipo quiere un toque de la referencia, lo más barato y coherente es un **marcador de etiqueta**
-cuadrado (texto sobre un rectángulo de color suave) para las categorías del simulador. Sería un token
-nuevo, así que necesita acuerdo antes.
+Foco visible (`:focus-visible`, violeta), contraste AA, `lang="es"`, cada input con `<label>`,
+resultados en `aria-live`, botones con texto, objetivos de 44 px, estados con palabra además del color,
+`inputmode="decimal"` en montos.

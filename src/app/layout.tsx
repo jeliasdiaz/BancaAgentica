@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { AppNav } from "@/components/app-nav";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Mandatos para Belo",
-  description: "La capa de permisos que deja que cualquier agente de IA opere una cuenta de Belo sin riesgo.",
+  title: "Mandatos · prototipo para Belo",
+  description:
+    "Prototipo para el reto de Belo en la Hackatón 30X: tú pones las reglas y un agente de IA opera tu cuenta solo dentro de ellas.",
 };
 
 export const viewport: Viewport = {
@@ -19,14 +21,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#121310" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0a10" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="es" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         {/* usePathname() is request data under Cache Components: outside Suspense the build fails. */}

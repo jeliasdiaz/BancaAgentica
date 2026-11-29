@@ -39,7 +39,7 @@ export function AppNav() {
       <div aria-hidden className="h-[calc(4.5rem+env(safe-area-inset-bottom))]" />
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-4">
           {TABS.map((tab) => {
@@ -49,10 +49,16 @@ export function AppNav() {
                 <Link
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-16 flex-col items-center justify-center gap-1 rounded-lg text-xs no-underline transition-colors ${
+                  className={`group flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs no-underline transition-colors ${
                     active ? "font-semibold text-accent" : "font-medium text-ink-2 hover:text-ink"
                   }`}
                 >
+                  <span
+                    aria-hidden
+                    className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${
+                      active ? "bg-accent-tint" : "group-hover:bg-line/60"
+                    }`}
+                  >
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -65,6 +71,7 @@ export function AppNav() {
                   >
                     {tab.icon}
                   </svg>
+                  </span>
                   {tab.label}
                 </Link>
               </li>
