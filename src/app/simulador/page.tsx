@@ -87,7 +87,7 @@ async function SimulatorContent({ searchParams }: { searchParams: PageProps<"/si
 /** What this page is, in one breath: you play the AI, the rules are real, the money is not. */
 function SimulationNote() {
   return (
-    <div className="mt-6 rounded-2xl border border-line bg-surface px-4 py-3.5">
+    <div className="mt-6 rounded-card border border-line bg-surface px-4 py-3.5">
       <p className="text-[15px] leading-6 text-ink">
         <span className="font-semibold">Aquí tú haces de IA.</span> Lo que pides es lo mismo que le diría una IA real conectada a tu
         cuenta (Claude, ChatGPT…), y tus reglas deciden igual. La plata es de mentira.
@@ -135,7 +135,7 @@ function SceneSteps({ current }: { current: Step }) {
 /** The rules the scenes run against, and a way to switch them without leaving the scene. */
 function LevelBar({ current, readOnly }: { current: TemplateId | null; readOnly: boolean }) {
   return (
-    <details className="group mt-4 rounded-2xl border border-line bg-surface">
+    <details className="group mt-4 rounded-card border border-line bg-surface">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2">
         <span className="min-w-0 text-[15px] leading-6 text-ink">
           <span className="text-ink-2">Tus reglas: </span>
@@ -197,7 +197,7 @@ function SceneCard({ scene, expected, cardFrozen, readOnly }: { scene: Scene; ex
           {scene.ask ? (
             <>
               <p className="text-sm font-medium text-ink-2">Tú le dices a tu agente</p>
-              <p className="mt-1.5 inline-block max-w-[90%] rounded-2xl rounded-tl-md bg-ink px-4 py-2.5 text-[15px] leading-6 text-paper">
+              <p className="mt-1.5 inline-block max-w-[90%] rounded-card rounded-tl-md bg-ink px-4 py-2.5 text-[15px] leading-6 text-paper">
                 {scene.ask}
               </p>
               <p className="mt-4 text-sm font-medium text-ink-2">Tu agente se lo propone a Belo</p>
@@ -301,7 +301,7 @@ function Finale({
       </section>
 
       {readOnly ? null : (
-        <details className="group mt-10 rounded-2xl border border-line bg-surface">
+        <details className="group mt-10 rounded-card border border-line bg-surface">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-[15px] font-medium text-ink">
             Más pruebas
             <ChevronRight className="rotate-90 text-ink-2 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
@@ -350,9 +350,9 @@ function Finale({
 function SimulatorSkeleton() {
   return (
     <div className="mt-6" aria-busy="true" aria-label="Cargando el simulador">
-      <Skeleton className="h-20 w-full rounded-2xl" />
+      <Skeleton className="h-20 w-full rounded-card" />
       <Skeleton className="mt-6 h-11 w-full" />
-      <Skeleton className="mt-6 h-96 w-full rounded-2xl" />
+      <Skeleton className="mt-6 h-96 w-full rounded-card" />
     </div>
   );
 }

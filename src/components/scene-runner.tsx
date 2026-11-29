@@ -89,7 +89,7 @@ export function SceneRunner({
 function SceneOutcome({ result }: { result: ActionResult }) {
   return (
     <li
-      className={`rounded-2xl border px-4 py-4 ${result.status === "pending_approval" ? "border-wait/40 bg-wait-tint" : "border-line bg-paper"}`}
+      className={`rounded-card border px-4 py-4 ${result.status === "pending_approval" ? "border-wait/40 bg-wait-tint" : "border-line bg-paper"}`}
     >
       {/* Bigger than the usual chip: this label is what the home's step 3 tells the person to look for. */}
       <div className="[&>span]:px-3 [&>span]:py-1.5 [&>span]:text-[15px] [&>span]:font-semibold">

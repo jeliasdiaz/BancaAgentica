@@ -126,7 +126,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
         <p className="mt-3 text-sm text-ink-2">Te lo propuso el {timeOf(op.createdAt, account.timezone)}</p>
       </section>
 
-      <dl className="mt-6 divide-y divide-line rounded-2xl border border-line bg-surface">
+      <dl className="mt-6 divide-y divide-line rounded-card border border-line bg-surface">
         <div className="px-4 py-4">
           <dt className="text-sm font-medium text-ink-2">Por qué te pregunta</dt>
           <dd className="mt-1 text-[15px] leading-6 text-ink">{blocks.why}</dd>
@@ -162,7 +162,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
         </>
       ) : (
         <div className="pb-16">
-          <p className="mt-6 rounded-2xl border border-line bg-surface px-4 py-4 text-[15px] leading-6 text-ink">
+          <p className="mt-6 rounded-card border border-line bg-surface px-4 py-4 text-[15px] leading-6 text-ink">
             Esta operación la decide el dueño de la cuenta, desde su celular. Desde aquí solo se puede ver.
           </p>
           <Link
@@ -195,7 +195,7 @@ function Recipient({ name, tag }: { name: string; tag: string | null }) {
 
 /** After the decision (or for one already decided): what happened, big, and where it lives now. */
 function Decided({ hero, label, tone, explanation }: { hero: Hero; label: string; tone: StatusTone; explanation: string }) {
-  const ring = { done: "bg-accent-tint text-accent", wait: "bg-wait-tint text-wait", stop: "bg-stop-tint text-stop", quiet: "bg-line text-ink-2" }[tone];
+  const ring = { done: "bg-ok-tint text-ok", wait: "bg-wait-tint text-wait", stop: "bg-stop-tint text-stop", quiet: "bg-line text-ink-2" }[tone];
   return (
     <section className="mt-6 pb-16 text-center" aria-labelledby="decided-title">
       <span aria-hidden className={`mx-auto grid size-16 place-items-center rounded-full ${ring}`}>
@@ -217,12 +217,12 @@ function Decided({ hero, label, tone, explanation }: { hero: Hero; label: string
         {hero.amount ? ` ${hero.amount}` : ""}
         {hero.to ? ` a ${hero.to}` : ""}
       </p>
-      <p className="mt-6 rounded-2xl border border-line bg-surface px-4 py-4 text-left text-[15px] leading-6 text-ink">{explanation}</p>
+      <p className="mt-6 rounded-card border border-line bg-surface px-4 py-4 text-left text-[15px] leading-6 text-ink">{explanation}</p>
       <p className="mt-3 text-sm leading-6 text-ink-2">Quedó guardado en tu actividad, con esta misma explicación.</p>
       <div className="mt-6 grid gap-2">
         <Link
           href="/#actividad"
-          className="btn-press inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
+          className="btn-press inline-flex h-12 w-full items-center justify-center rounded-full bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
         >
           Ver tu actividad
         </Link>
@@ -243,7 +243,7 @@ function ApprovalSkeleton() {
       <Skeleton className="h-7 w-48 rounded-full" />
       <Skeleton className="mt-8 h-12 w-56" />
       <Skeleton className="mt-4 h-11 w-44 rounded-full" />
-      <Skeleton className="mt-8 h-56 w-full rounded-2xl" />
+      <Skeleton className="mt-8 h-56 w-full rounded-card" />
     </div>
   );
 }

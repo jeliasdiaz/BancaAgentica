@@ -105,7 +105,7 @@ async function ConnectContent() {
           <ul className="grid gap-2">
             {EXAMPLES.map((example) => (
               <li key={example}>
-                <p className="inline-block max-w-full rounded-2xl rounded-tl-md bg-ink px-4 py-2 text-[15px] leading-6 text-paper">{example}</p>
+                <p className="inline-block max-w-full rounded-card rounded-tl-md bg-ink px-4 py-2 text-[15px] leading-6 text-paper">{example}</p>
               </li>
             ))}
           </ul>
@@ -125,7 +125,7 @@ async function ConnectContent() {
       <section className="mt-10">
         <SectionTitle aside={`${active.length}`}>Agentes conectados</SectionTitle>
         {active.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
+          <p className="rounded-card border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
             Ninguna IA tiene llave todavía. Cuando crees una, aparece aquí y la puedes quitar con un toque.
           </p>
         ) : (
@@ -189,7 +189,7 @@ async function ConnectContent() {
 /** One numbered step of connecting a real AI: number, title, and what to do. */
 function ConnectStep({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="rounded-2xl border border-line bg-surface px-4 py-4">
+    <li className="rounded-card border border-line bg-surface px-4 py-4">
       <h2 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
         <span aria-hidden className="num grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm text-paper">
           {n}
@@ -208,9 +208,9 @@ function ConnectSkeleton() {
   return (
     <div className="mt-8" aria-busy="true" aria-label="Cargando tus agentes">
       <Skeleton className="h-5 w-44" />
-      <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-24 w-full rounded-card" />
       <Skeleton className="mt-10 h-5 w-32" />
-      <Skeleton className="mt-4 h-28 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-28 w-full rounded-card" />
     </div>
   );
 }

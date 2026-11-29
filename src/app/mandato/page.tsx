@@ -97,7 +97,7 @@ async function MandateContent() {
           />
         </ul>
 
-        <details className="group mt-3 rounded-2xl border border-line bg-surface">
+        <details className="group mt-3 rounded-card border border-line bg-surface">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-[15px] font-medium text-ink">
             Todas las reglas, con la letra pequeña
             <ChevronRight className="rotate-90 text-ink-2 transition-transform group-open:-rotate-90 motion-reduce:transition-none" />
@@ -119,7 +119,7 @@ async function MandateContent() {
           Tu agente solo le paga a esta lista. Un destinatario nuevo sale frenado, aunque el monto sea chico.
         </p>
         {mandate.recipients.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
+          <p className="rounded-card border border-dashed border-line-strong px-4 py-4 text-[15px] leading-6 text-ink-2">
             Todavía no hay nadie. Agrega a quien tu agente pueda pagar.
           </p>
         ) : (
@@ -256,7 +256,7 @@ function RuleCard({
   hrefLabel?: string;
 }) {
   return (
-    <li className="rounded-2xl border border-line bg-surface px-4 py-4">
+    <li className="rounded-card border border-line bg-surface px-4 py-4">
       <p className="flex items-center gap-2 text-sm font-medium text-ink-2">
         <span aria-hidden className="num grid size-6 place-items-center rounded-full bg-accent-tint text-xs font-semibold text-accent">
           {n}
@@ -311,9 +311,9 @@ function MandateSkeleton() {
   return (
     <div className="mt-8" aria-busy="true" aria-label="Cargando tu mandato">
       <Skeleton className="h-5 w-40" />
-      <Skeleton className="mt-4 h-72 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-72 w-full rounded-card" />
       <Skeleton className="mt-10 h-5 w-48" />
-      <Skeleton className="mt-4 h-32 w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-32 w-full rounded-card" />
     </div>
   );
 }

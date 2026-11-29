@@ -26,7 +26,7 @@ export function ApprovalActions({ operationId, approveLabel = "Aprobar" }: { ope
           value="reject"
           disabled={pending}
           onClick={() => setChoice("reject")}
-          className="btn-press h-14 rounded-xl border border-line-strong bg-surface text-base font-medium text-ink hover:bg-paper disabled:opacity-60"
+          className="btn-press h-14 rounded-full border border-line-strong bg-surface text-base font-medium text-ink hover:bg-paper disabled:opacity-60"
         >
           {pending && choice === "reject" ? "Rechazando…" : "Rechazar"}
         </button>
@@ -36,7 +36,7 @@ export function ApprovalActions({ operationId, approveLabel = "Aprobar" }: { ope
           value="approve"
           disabled={pending}
           onClick={() => setChoice("approve")}
-          className="num btn-press h-14 rounded-xl bg-accent px-2 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+          className="num btn-press h-14 rounded-full bg-accent px-2 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
         >
           {pending && choice === "approve" ? "Aprobando…" : approveLabel}
         </button>

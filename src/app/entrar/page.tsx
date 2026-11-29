@@ -42,7 +42,7 @@ export default function EnterPage() {
 
 function EnterStep({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
+    <li className="flex gap-3 rounded-card border border-line bg-surface px-4 py-3.5">
       <span aria-hidden className="num mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm text-paper">
         {n}
       </span>

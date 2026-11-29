@@ -66,7 +66,7 @@ export function OwnerEntry() {
       <button
         type="submit"
         disabled={sending}
-        className="btn-press h-12 rounded-xl bg-accent text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        className="btn-press h-12 rounded-full bg-accent text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
       >
         {sending ? "Entrando…" : "Entrar"}
       </button>
