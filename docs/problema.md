@@ -12,12 +12,12 @@ ni puede frenar.
 
 Casi todos los equipos del reto van a construir *un agente*. Reglas, aprobación humana y
 transparencia son obligatorias para todos, así que tenerlas no diferencia. Nosotros construimos lo
-que Belo necesita para que **cualquier** agente pueda operar una cuenta sin riesgo: **los mandatos**.
+que Belo necesita para que **cualquier** agente pueda operar una cuenta sin salirse de lo que la persona firmó: **los mandatos**.
 
 Un mandato es un permiso firmado, como los permisos de una app en el celular ("¿acceso a tu
 ubicación? Siempre, solo mientras la usas, nunca"): qué operaciones puede proponer el agente, con
 qué límites, a quién le puede pagar y hasta cuándo. El agente lo pone el usuario (su Claude, su
-ChatGPT); lo que construimos es lo que lo vuelve confiable.
+Gemini); lo que construimos es lo que lo vuelve confiable.
 
 > Pitch: *"Traemos el agente que ya usas; lo que construimos es lo que lo vuelve confiable."*
 

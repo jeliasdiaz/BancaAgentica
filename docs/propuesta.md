@@ -30,7 +30,7 @@
 ## 1. En una frase
 
 **Construimos los mandatos: la capa de permisos que deja que cualquier agente de IA (Claude,
-ChatGPT…) opere una cuenta de Belo sin riesgo.** La persona firma qué puede hacer su agente, con qué
+Gemini CLI… cualquiera que hable MCP) opere una cuenta de Belo con límites que el agente no puede saltarse.** La persona firma qué puede hacer su agente, con qué
 límites y hasta cuándo. El agente propone, un motor de reglas decide, lo importante lo aprueba la
 persona desde el celular y todo queda explicado con cifras reales.
 
@@ -48,12 +48,12 @@ frenar.
 
 **Por qué no otro bot de finanzas.** Casi todos los equipos van a construir *un agente*. Reglas,
 aprobación humana y transparencia son obligatorias para todos, así que tenerlas no diferencia. Lo
-que Belo necesita para abrir su MCP es que *cualquier* agente pueda operar una cuenta sin riesgo. Eso
+que Belo necesita para abrir su MCP es que *cualquier* agente pueda operar una cuenta sin salirse de lo que la persona firmó. Eso
 es lo que construimos.
 
 ## 3. La idea, en simple
 
-Belo es tu billetera. El agente es un mandadero, y puede ser cualquiera: tu Claude, tu ChatGPT.
+Belo es tu billetera. El agente es un mandadero, y puede ser cualquiera: tu Claude, tu Gemini.
 Nosotros construimos el **portero** que se para entre los dos: revisa cada encargo contra el permiso
 que firmaste y decide si lo deja pasar, si te pregunta o si lo frena.
 
@@ -217,7 +217,7 @@ falla en vivo.
 
 | Criterio | Peso | Nuestra apuesta |
 |---|---|---|
-| Impacto en el reto | 30 % | Resolvemos el problema de fondo de Belo: abrir su MCP a cualquier agente sin riesgo |
+| Impacto en el reto | 30 % | Resolvemos el problema de fondo de Belo: abrir su MCP a cualquier agente sin que pueda salirse de lo que la persona firmó |
 | Innovación | 20 % | La IA entiende, propone y explica; el código decide; la defensa contra instrucciones escondidas es estructural |
 | Viabilidad técnica | 20 % | Funciona de punta a punta con un agente real; motor probado con la matriz; transacciones e idempotencia |
 | Viabilidad de implementación | 20 % | Se conecta al MCP de Belo cambiando un adaptador, y va en la dirección de Visa y Mastercard |
@@ -226,7 +226,7 @@ falla en vivo.
 ## 13. Arquitectura en breve
 
 ```
-Agente del usuario (Claude, ChatGPT…)
+Agente del usuario (Claude, Gemini CLI…)
           │  MCP
           ▼
 Servidor de mandatos (Next.js en Vercel)
@@ -258,6 +258,15 @@ Detalle completo en [arquitectura.md](arquitectura.md).
 | Las suscripciones parecen "controles de tarjeta" | El agente es el protagonista: detecta, propone y explica; las reglas cortan |
 | Supabase gratis pausa el proyecto tras una semana sin uso | Una tarea diaria lo mantiene activo |
 | El link público se abusa | Tope de propuestas por minuto por agente |
+
+### Piloto con Belo (propuesta)
+
+| Paso | Qué | Para qué |
+|---|---|---|
+| 1 | Adaptador real detrás de `BeloPort` | Pasar de simulado a real sin tocar el motor |
+| 2 | OAuth con la identidad de Belo y mandato firmado en su app | Quitar el token de la URL (ver arquitectura) |
+| 3 | Grupo pequeño de usuarios que ya cobran en USDT, empezando en «Yo apruebo todo» | Ganar confianza antes de dejar salir plata sola |
+| 4 | Medir: operaciones solas, aprobaciones a tiempo, intentos frenados, cero movimientos fuera del mandato | Decidir el precio por operación con datos (ver docs/pitch.md) |
 
 ## 15. Decisiones tomadas
 
