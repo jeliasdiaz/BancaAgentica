@@ -1,6 +1,6 @@
-# Mandatos para Belo
+# VALE · para Belo
 
-**Reto Belo · Banca agéntica · Hackathon 30X.** La capa de permisos que deja que cualquier agente de IA
+**Vale para Belo: tu agente propone, tú das el vale.** VALE significa **V**igila, **A**prueba, **L**imita y **E**xplica. Reto Belo · Banca agéntica · Hackathon 30X. Técnicamente, VALE implementa mandatos (como AP2) para agentes de IA. La capa de permisos que deja que cualquier agente de IA
 (Claude, ChatGPT…) opere una cuenta de Belo sin riesgo. La persona firma un mandato (qué puede hacer
 el agente, con qué límites y hasta cuándo); el agente propone; un motor de reglas decide `auto`,
 `aprobar` o `bloquear`; lo importante lo aprueba la persona desde el celular, y todo queda explicado
@@ -9,7 +9,7 @@ con cifras del registro.
 La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arquitectura en
 [docs/arquitectura.md](docs/arquitectura.md).
 
-**Diapositivas del pitch (13):** [Mandatos para Belo · Pitch Hackathon 30X](https://pitch-mandatos.vercel.app).
+**Diapositivas del pitch (13):** [VALE · para Belo · Pitch Hackathon 30X](https://pitch-mandatos.vercel.app).
 
 ## Pruébalo en un minuto
 

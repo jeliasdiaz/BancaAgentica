@@ -1,4 +1,6 @@
-# Pitch, demo y video · borrador
+# VALE · para Belo: pitch, demo y video · borrador
+
+**VALE** (Vigila, Aprueba, Limita, Explica): «Vale para Belo: tu agente propone, tú das el vale».
 
 Borrador para el carril de Producto (Eduardo), issues #17, #31, #39 y #40. Sale de
 [propuesta.md](propuesta.md) §1-12 y del estado de `main` del sábado 28 por la tarde. Todo se puede

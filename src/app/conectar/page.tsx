@@ -12,7 +12,7 @@ import { getServices } from "@/services";
 // /conectar (docs/arquitectura.md §8): the agents connected to this account and how to connect one.
 // Tokens are created and revoked through /api/connections (rate limited, shown once).
 
-export const metadata: Metadata = { title: "Conectar un agente · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Conectar un agente · VALE · para Belo" };
 
 // The MCP tools of src/mcp/tools.ts, in the person's words. Keep in sync when the MCP lane adds tools
 // (estimate_yield arrives with PR #76; mandate changes and subscriptions with their contract PRs).
@@ -20,7 +20,7 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
   {
     title: "Puede ver",
     tone: "quiet",
-    items: ["Tu mandato y sus límites", "Tus saldos", "Precios para convertir", "Tus operaciones y su explicación"],
+    items: ["Tus reglas y sus límites", "Tus saldos", "Precios para convertir", "Tus operaciones y su explicación"],
   },
   {
     title: "Puede proponer",
@@ -29,7 +29,7 @@ const CAPABILITIES: { title: string; tone: "done" | "wait" | "stop" | "quiet"; i
       "Pagar a alguien de tu lista",
       "Convertir entre monedas",
       "Mover a rendimientos (simulado en la demo)",
-      "Tu mandato decide: sale sola, te pide permiso o la frena",
+      "Tus reglas deciden: sale sola, te pide permiso o la frena",
     ],
   },
   { title: "Puede frenar", tone: "done", items: ["Congelar tu tarjeta si ve un cobro raro"] },
