@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/components/action-form";
 import type { TemplateId } from "@/domain/engine/rules";
+import { TEMPLATES } from "@/domain/engine/templates";
 import { withOwnAccount } from "@/server/ui-actions";
 import { getServices } from "@/services";
 
@@ -18,16 +19,17 @@ const ok = (done: string): ActionState => ({ error: null, done, results: [] });
 function refresh() {
   revalidatePath("/mandato");
   revalidatePath("/simulador");
+  revalidatePath("/empezar");
   revalidatePath("/");
 }
 
 export async function chooseTemplate(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const template = String(formData.get("template") ?? "") as TemplateId;
-  if (!TEMPLATE_IDS.includes(template)) return fail("Esa plantilla no existe.");
+  if (!TEMPLATE_IDS.includes(template)) return fail("Ese nivel no existe.");
   return withOwnAccount(async (accountId) => {
     const mandate = await getServices().setTemplate(accountId, template);
     refresh();
-    return ok(`Listo: tu mandato ahora es la versión ${mandate.version}.`);
+    return ok(`Listo: ahora usas «${TEMPLATES[template].name}» (versión ${mandate.version} de tu mandato).`);
   });
 }
 

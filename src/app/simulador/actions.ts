@@ -42,7 +42,7 @@ export async function runOrder(_prev: ActionState, formData: FormData): Promise<
     }
     const result = await services.proposeOperation(accountId, { proposal, reason: order.reason, initiator: "simulator" });
     refresh();
-    return { error: null, done: null, results: [toResult(result)] };
+    return { error: null, done: null, results: [toResult(result, proposal.kind)] };
   });
 }
 

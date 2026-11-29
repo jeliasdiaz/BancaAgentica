@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ApprovalActions } from "@/components/approval-actions";
 import { TimeLeft } from "@/components/time-left";
 import { ArrowLeft, Skeleton, Tone } from "@/components/ui";
-import { blocksOf, STATUS, timeOf, titleOf } from "@/lib/present";
+import { blocksOf, statusOf, timeOf, titleOf } from "@/lib/present";
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
@@ -59,7 +59,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
 
   const { account, mandate } = overview;
   const blocks = blocksOf(op, account, mandate.template);
-  const status = STATUS[op.status];
+  const status = statusOf(op.status, op.verdict, op.kind);
   const pending = op.status === "pending_approval";
 
   return (
@@ -127,12 +127,14 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
           <ApprovalActions operationId={op.id} />
         </>
       ) : (
+        // Already decided (or just decided here): the chip above says what happened; this says where it lives.
         <div className="pb-16">
+          <p className="mt-4 max-w-prose text-sm leading-6 text-ink-2">Quedó guardado en tu actividad, con esta misma explicación.</p>
           <Link
-            href="/"
-            className="btn-press mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-line-strong bg-surface text-base font-medium text-ink no-underline hover:bg-paper"
+            href="/#actividad"
+            className="btn-press mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
           >
-            Volver al inicio
+            Ver tu actividad
           </Link>
         </div>
       )}

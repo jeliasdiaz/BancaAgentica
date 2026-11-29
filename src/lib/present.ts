@@ -1,20 +1,48 @@
 import { TEMPLATES } from "@/domain/engine/templates";
-import type { OperationKind, TemplateId } from "@/domain/engine/rules";
+import type { OperationKind, TemplateId, Verdict } from "@/domain/engine/rules";
 import { explain, type Explanation } from "@/domain/explain";
 import { formatAmount } from "@/domain/money";
 import type { AccountView, OperationRecord, OperationStatus, RecipientView } from "@/services/contracts";
 
 // How a record reads for the person. Every figure comes from the record (CLAUDE.md, rule 5).
 
-export const STATUS: Record<OperationStatus, { label: string; tone: "wait" | "done" | "stop" | "quiet" }> = {
-  pending_approval: { label: "Esperando tu aprobación", tone: "wait" },
+// One vocabulary for the three verdicts, everywhere (inicio, simulador, aprobar): "Salió sola" (auto),
+// "Te pide permiso" (needs_approval) and "Frenada por tus reglas" (blocked), each with its own colour.
+// The simulator's "Qué esperar" uses the same words (EXPECT_LABEL) before the engine decides.
+
+export type StatusTone = "wait" | "done" | "stop" | "quiet";
+
+export const STATUS: Record<OperationStatus, { label: string; tone: StatusTone }> = {
+  pending_approval: { label: "Te pide permiso", tone: "wait" },
   executing: { label: "En curso", tone: "wait" },
   executed: { label: "Hecha", tone: "done" },
-  blocked: { label: "Frenada por tu mandato", tone: "stop" },
+  blocked: { label: "Frenada por tus reglas", tone: "stop" },
   rejected: { label: "La rechazaste", tone: "quiet" },
   expired: { label: "Venció sin respuesta", tone: "quiet" },
   failed: { label: "No se pudo hacer", tone: "stop" },
 };
+
+/** What the simulator expects, in the same words as the result it will get. */
+export const EXPECT_LABEL: Record<"done" | "wait" | "stop", string> = {
+  done: "Sale sola",
+  wait: "Te pide permiso",
+  stop: "Frenada por tus reglas",
+};
+
+/** What the agent proposes (the engine's verdict applies); events and brakes read "Hecha". */
+const PROPOSAL_KINDS: ReadonlySet<string> = new Set(["payment", "conversion", "yield_deposit", "yield_withdraw", "mandate_change"]);
+
+/**
+ * The status chip, telling apart what went out alone from what the person approved: both end
+ * "executed", but the verdict the engine gave at proposal time stays on the record.
+ */
+export function statusOf(status: OperationStatus, verdict: Verdict | null, kind?: string): { label: string; tone: StatusTone } {
+  if (status === "executed" && (kind === undefined || PROPOSAL_KINDS.has(kind))) {
+    if (verdict === "auto") return { label: "Salió sola", tone: "done" };
+    if (verdict === "needs_approval") return { label: "La aprobaste", tone: "done" };
+  }
+  return STATUS[status];
+}
 
 const text = (value: unknown) => (typeof value === "string" ? value : String(value ?? ""));
 

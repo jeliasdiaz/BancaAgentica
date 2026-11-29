@@ -83,11 +83,19 @@ function ResultCard({ result }: { result: ActionResult }) {
     <div className="mt-3 rounded-xl border border-line bg-paper px-3 py-3">
       <Tone tone={result.tone}>{result.label}</Tone>
       <p className="mt-2 text-sm leading-6 text-ink">{result.explanation}</p>
+      {/* Every result says where to go next: decide it (step 3) or read it in the activity. */}
       {result.status === "pending_approval" ? (
-        <Link href={`/aprobar/${result.operationId}`} className="mt-2 inline-flex h-11 items-center text-[15px] font-medium text-accent">
-          Revisar y decidir
+        <Link
+          href={`/aprobar/${result.operationId}`}
+          className={buttonClass("primary", "mt-3 h-12 w-full no-underline")}
+        >
+          Paso 3: revisar y decidir
         </Link>
-      ) : null}
+      ) : (
+        <Link href="/#actividad" className="mt-2 inline-flex h-11 items-center text-[15px] font-medium text-accent">
+          Verlo en tu actividad
+        </Link>
+      )}
     </div>
   );
 }

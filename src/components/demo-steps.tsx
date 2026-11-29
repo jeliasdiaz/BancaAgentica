@@ -2,14 +2,15 @@ import Link from "next/link";
 import { ChevronRight } from "@/components/ui";
 
 // The demo path in three steps, so a first-time visitor knows what to do and in what order.
-// Each inner page repeats its number (PageShell `step`), so the sequence stays visible.
+// Each inner page repeats its number (PageShell `step`), so the sequence stays visible:
+// 1 = /empezar (the test) or /mandato (Reglas), 2 = /simulador (Probar), 3 = /aprobar.
 
 const STEPS: { n: number; title: string; body: string; href?: string }[] = [
   {
     n: 1,
-    title: "Pon tus reglas",
-    body: "Qué hace tu agente solo, qué te pregunta antes y qué nunca puede hacer.",
-    href: "/mandato",
+    title: "Elige tus reglas",
+    body: "Cuatro preguntas y te proponemos un nivel: qué hace tu agente solo, qué te pregunta antes y qué nunca puede hacer.",
+    href: "/empezar",
   },
   {
     n: 2,
