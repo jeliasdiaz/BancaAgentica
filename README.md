@@ -9,7 +9,7 @@ con cifras del registro.
 La propuesta completa está en [docs/propuesta.md](docs/propuesta.md) y la arquitectura en
 [docs/arquitectura.md](docs/arquitectura.md).
 
-**Diapositivas del pitch (13):** [Mandatos para Belo · Pitch Hackathon 30X](https://claude.ai/artifact/V4wMFHmRU6b38FMck4JFmH).
+**Diapositivas del pitch (13):** [Mandatos para Belo · Pitch Hackathon 30X](https://pitch-mandatos.vercel.app).
 
 ## Pruébalo en un minuto
 
