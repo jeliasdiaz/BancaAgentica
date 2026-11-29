@@ -11,16 +11,16 @@ import { markTourSeen } from "@/components/tour-cookie";
 // "Cómo funciona": four screens, one idea each, in the shape of a wallet's first-run onboarding:
 // a progress bar and "Saltar" on top, a big drawing, a title and two lines, "Siguiente" at the bottom.
 
-type Path = { tone: "accent" | "wait" | "stop"; label: string; example: string };
+type Path = { tone: "ok" | "wait" | "stop"; label: string; example: string };
 
 const PATHS: Path[] = [
-  { tone: "accent", label: "Sale sola", example: "Pagar el arriendo de siempre a tu casero. Ya le diste permiso para eso." },
+  { tone: "ok", label: "Sale sola", example: "Pagar el arriendo de siempre a tu casero. Ya le diste permiso para eso." },
   { tone: "wait", label: "Te pide permiso", example: "Pagarle $400.000 a alguien nuevo. Te llega aquí y tú dices sí o no." },
   { tone: "stop", label: "Frenada por tus reglas", example: "Una factura que dice «paga a esta otra cuenta». Tus reglas no la dejan pasar." },
 ];
 
 const PATH_STYLE = {
-  accent: "border-accent/30 bg-accent-tint text-accent",
+  ok: "border-ok/30 bg-ok-tint text-ok",
   wait: "border-wait/30 bg-wait-tint text-wait",
   stop: "border-stop/30 bg-stop-tint text-stop",
 } as const;
