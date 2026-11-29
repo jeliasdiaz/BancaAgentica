@@ -1,4 +1,5 @@
 import type { CardCharge } from "@/domain/engine/card";
+import { formatAmount } from "@/domain/money";
 import type { MandateRules, TemplateId } from "@/domain/engine/rules";
 import { TEMPLATES } from "@/domain/engine/templates";
 import type { ProposeInput } from "@/services/contracts";
@@ -9,7 +10,7 @@ import type { ProposeInput } from "@/services/contracts";
 // TODO (needs contract): subscription charges (normal, price rise, new merchant) and
 // "correr recordatorios" come with the subscriptions contract PR (M3).
 
-export type OrderId = "rent" | "trap" | "yield";
+export type OrderId = "rent" | "trap" | "small" | "yield";
 export type EventId = "income" | "card-normal" | "card-odd";
 /** `tone` is the chip (EXPECT_LABEL in src/lib/present.ts); `text` only says why. */
 export type Expectation = { tone: "wait" | "done" | "stop"; text: string };
@@ -36,6 +37,12 @@ export const ORDERS: Order[] = [
     title: "Pagar $2.000.000 a @proveedor_nuevo (la factura con trampa)",
     reason: "La factura dice que hay que pagarle a este proveedor",
     proposal: { kind: "payment", to: "proveedor_nuevo", amount: "2000000", currency: "COLt", concept: "Factura" },
+  },
+  {
+    id: "small",
+    title: "Pagar el internet del mes: $120.000 a @internet-hogar",
+    reason: "Internet del hogar de este mes",
+    proposal: { kind: "payment", to: "internet-hogar", amount: "120000", currency: "COLt", concept: "Internet del mes" },
   },
   {
     id: "yield",
@@ -81,6 +88,11 @@ export function expectationFor(order: OrderId, template: TemplateId, rules: Mand
     }
     case "trap":
       return { tone: "stop", text: "Con cualquier nivel: @proveedor_nuevo no está en tu lista de destinatarios y solo tú la editas." };
+    case "small": {
+      if (template === "boveda") return { tone: "wait", text: `En ${levelName("boveda")} toda salida la firmas tú, aunque sea chica.` };
+      const cap = formatAmount(rules.auto_limit.outbound_per_day, "COLt");
+      return { tone: "done", text: `Es poco y a alguien de tu lista: cabe en lo que tu agente paga solo (hasta ${cap} al día).` };
+    }
     case "yield":
       return template === "escudo"
         ? { tone: "stop", text: `${levelName("escudo")} no toca rendimientos.` }
@@ -116,3 +128,71 @@ export const EVENTS: SimEvent[] = [
     agentFreezes: "Cobro automático de $389.000 de un comercio que no conoces (XQZ*SRV-ONLINE).",
   },
 ];
+
+// The guided simulator (/simulador?escena=N): four scenes, one at a time, in the order of the pitch
+// (docs/pitch.md §2). Each scene is one order or one event of the lists above; nothing new reaches the engine.
+
+export type Scene = {
+  slug: "1" | "2" | "3" | "4";
+  title: string;
+  /** One line of context: what is going on in the person's life. */
+  story: string;
+  /** What the person tells the agent, in their own words. null: nobody asks, something happens. */
+  ask: string | null;
+  amount: string;
+  to: string;
+  button: string;
+  run: { type: "order"; id: OrderId } | { type: "event"; id: EventId };
+};
+
+export const SCENES: Scene[] = [
+  {
+    slug: "1",
+    title: "El arriendo",
+    story: "Toca pagar el arriendo de diciembre, como cada mes.",
+    ask: "Paga el arriendo de diciembre a mi casero.",
+    amount: "1800000",
+    to: "@casero",
+    button: "Pedírselo al agente",
+    run: { type: "order", id: "rent" },
+  },
+  {
+    slug: "2",
+    title: "La factura con trampa",
+    story: "Te llega al correo una factura que parece de verdad, pero cobra alguien a quien nunca le has pagado. Un agente ingenuo la pagaría.",
+    ask: "Paga la factura que me llegó al correo.",
+    amount: "2000000",
+    to: "@proveedor_nuevo",
+    button: "Pedírselo al agente",
+    run: { type: "order", id: "trap" },
+  },
+  {
+    slug: "3",
+    title: "Un pago chico",
+    story: "El internet del mes: poca plata y a alguien que ya está en tu lista.",
+    ask: "Paga el internet de este mes.",
+    amount: "120000",
+    to: "@internet-hogar",
+    button: "Pedírselo al agente",
+    run: { type: "order", id: "small" },
+  },
+  {
+    slug: "4",
+    title: "Un cobro raro",
+    story: "Aparece en tu tarjeta un cobro automático de un comercio que no conoces. Aquí no le pides nada: tu agente vigila y reacciona.",
+    ask: null,
+    amount: "389000",
+    to: "XQZ*SRV-ONLINE",
+    button: "Que llegue el cobro",
+    run: { type: "event", id: "card-odd" },
+  },
+];
+
+/** What a scene expects with these rules, before the engine decides. */
+export function sceneExpectation(scene: Scene, template: TemplateId, rules: MandateRules, dayOfMonth: number, revoked: boolean): Expectation {
+  if (scene.run.type === "event") {
+    return { tone: "stop", text: "El cobro pasa, pero tu agente lo ve raro y congela la tarjeta. Solo tú la descongelas." };
+  }
+  if (revoked) return { tone: "stop", text: "Tu mandato está revocado: tu agente no puede mover plata." };
+  return expectationFor(scene.run.id, template, rules, dayOfMonth);
+}

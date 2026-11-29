@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rulesFromTemplate } from "@/domain/engine/templates";
-import { expectationFor, rentWindow } from "./scenarios";
+import { expectationFor, rentWindow, SCENES, sceneExpectation } from "./scenarios";
 
 const NOW = new Date("2026-11-28T12:00:00Z");
 const freelancer = rulesFromTemplate("freelancer", NOW);
@@ -30,5 +30,19 @@ describe("expectationFor", () => {
     expect(expectationFor("yield", "freelancer", freelancer, 5).tone).toBe("done");
     expect(expectationFor("yield", "escudo", rulesFromTemplate("escudo", NOW), 5).tone).toBe("stop");
     expect(expectationFor("yield", "boveda", rulesFromTemplate("boveda", NOW), 5).tone).toBe("done");
+  });
+});
+
+describe("the small payment and the guided scenes", () => {
+  it("the small payment goes alone unless every outflow needs a signature", () => {
+    expect(expectationFor("small", "freelancer", freelancer, 29).tone).toBe("done");
+    expect(expectationFor("small", "escudo", rulesFromTemplate("escudo", NOW), 29).tone).toBe("done");
+    expect(expectationFor("small", "boveda", rulesFromTemplate("boveda", NOW), 29).tone).toBe("wait");
+  });
+
+  it("walks rent, trap, small payment and the odd charge, in that order", () => {
+    expect(SCENES.map((s) => s.run.id)).toEqual(["rent", "trap", "small", "card-odd"]);
+    expect(sceneExpectation(SCENES[1], "freelancer", freelancer, 5, true).tone).toBe("stop");
+    expect(sceneExpectation(SCENES[3], "freelancer", freelancer, 5, false).tone).toBe("stop");
   });
 });

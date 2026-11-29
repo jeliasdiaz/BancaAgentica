@@ -49,7 +49,7 @@ export function OwnerEntry() {
   return (
     <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-3">
       <label htmlFor="owner-key" className="text-sm font-medium text-ink">
-        Llave de dueño
+        Llave de dueño (si no entraste con el enlace)
       </label>
       <input
         id="owner-key"

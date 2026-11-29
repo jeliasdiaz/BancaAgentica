@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { decideOperation, type DecisionState } from "@/app/actions";
 
 /** The two choices, where the thumb lands. After deciding, the page re-renders with the result. */
-export function ApprovalActions({ operationId }: { operationId: string }) {
+export function ApprovalActions({ operationId, approveLabel = "Aprobar" }: { operationId: string; approveLabel?: string }) {
   const [state, action, pending] = useActionState<DecisionState, FormData>(decideOperation, { error: null });
   const [choice, setChoice] = useState<"approve" | "reject" | null>(null);
 
@@ -26,7 +26,7 @@ export function ApprovalActions({ operationId }: { operationId: string }) {
           value="reject"
           disabled={pending}
           onClick={() => setChoice("reject")}
-          className="btn-press h-12 rounded-xl border border-line-strong bg-surface text-base font-medium text-ink hover:bg-paper disabled:opacity-60"
+          className="btn-press h-14 rounded-xl border border-line-strong bg-surface text-base font-medium text-ink hover:bg-paper disabled:opacity-60"
         >
           {pending && choice === "reject" ? "Rechazando…" : "Rechazar"}
         </button>
@@ -36,9 +36,9 @@ export function ApprovalActions({ operationId }: { operationId: string }) {
           value="approve"
           disabled={pending}
           onClick={() => setChoice("approve")}
-          className="btn-press h-12 rounded-xl bg-accent text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+          className="num btn-press h-14 rounded-xl bg-accent px-2 text-base font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
         >
-          {pending && choice === "approve" ? "Aprobando…" : "Aprobar"}
+          {pending && choice === "approve" ? "Aprobando…" : approveLabel}
         </button>
       </div>
     </form>
