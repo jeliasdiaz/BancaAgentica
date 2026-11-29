@@ -19,7 +19,7 @@ import { getServices } from "@/services";
 // Any fixed date: the preview compares rules, and the expiry is not one of the lines it shows.
 const RULES_DATE = new Date(0);
 
-export const metadata: Metadata = { title: "Tus reglas · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Tus reglas · VALE · para Belo" };
 
 export default function MandatePage() {
   return (

@@ -30,8 +30,8 @@ export function Wordmark() {
     <Link href="/" className="inline-flex items-center gap-2 rounded-xl text-ink no-underline">
       <Mark />
       <span className="flex flex-col leading-none">
-        <span className="text-[17px] font-semibold tracking-tight">Mandatos</span>
-        <span className="mt-0.5 text-xs text-ink-2">prototipo para Belo</span>
+        <span className="text-[17px] font-semibold tracking-tight">VALE</span>
+        <span className="mt-0.5 text-xs text-ink-2">para Belo · prototipo</span>
       </span>
     </Link>
   );

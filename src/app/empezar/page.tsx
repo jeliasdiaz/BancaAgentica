@@ -14,7 +14,7 @@ import { getServices } from "@/services";
 // The rules shown are the template's own, in plain language; choosing it goes through the same
 // action as /mandato (chooseTemplate), which only works where this browser may decide.
 
-export const metadata: Metadata = { title: "Empezar · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Empezar · VALE · para Belo" };
 
 // Any fixed date: the expiry is not one of the lines describeRules() shows.
 const RULES_DATE = new Date(0);

@@ -45,7 +45,13 @@ const SLIDES: Slide[] = [
       <>
         <p>
           Antes de empezar, eliges qué puede hacer sola, qué te tiene que preguntar y qué nunca puede hacer. A esa lista
-          de reglas le decimos <strong className="font-semibold text-ink">mandato</strong>: es como un permiso firmado.
+          de reglas la llamamos «tus reglas» (lo que la industria llama <strong className="font-semibold text-ink">mandato</strong>): es
+          como un permiso firmado.
+        </p>
+        <p className="mt-3">
+          Por eso se llama <strong className="font-semibold text-ink">VALE</strong>: <strong className="font-semibold text-ink">V</strong>igila,{" "}
+          <strong className="font-semibold text-ink">A</strong>prueba, <strong className="font-semibold text-ink">L</strong>imita y{" "}
+          <strong className="font-semibold text-ink">E</strong>xplica. Tu agente propone, tú das el vale.
         </p>
         <p className="mt-3">La IA pide; tus reglas deciden. Ella no puede saltárselas.</p>
       </>

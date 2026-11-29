@@ -14,7 +14,7 @@ import type { OperationRecord, RecipientView } from "@/services/contracts";
 // who receives it, why the agent is asking, the agent's own words, the time left and two clear
 // buttons. After deciding, the same page says what happened. The engine re-checks the hard rules.
 
-export const metadata: Metadata = { title: "Aprobar operación · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Aprobar operación · VALE · para Belo" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -20,7 +20,7 @@ import { getServices } from "@/services";
 // (?escena=1..4, then ?escena=fin). The person plays the AI: each scene is what they would tell a
 // real agent, the engine decides for real on their demo account, and the page says what and why.
 
-export const metadata: Metadata = { title: "Simulador · Mandatos para Belo" };
+export const metadata: Metadata = { title: "Simulador · VALE · para Belo" };
 
 type Step = Scene["slug"] | "fin";
 

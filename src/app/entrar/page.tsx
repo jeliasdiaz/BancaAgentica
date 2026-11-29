@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/ui";
 // travels in the fragment, which browsers never send to the server.
 
 export const metadata: Metadata = {
-  title: "Entrar como dueño · Mandatos para Belo",
+  title: "Entrar como dueño · VALE · para Belo",
   robots: { index: false },
   referrer: "no-referrer",
 };

@@ -11,9 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Mandatos · prototipo para Belo",
+  title: "VALE · para Belo",
   description:
-    "Prototipo para el reto de Belo en la Hackatón 30X: tú pones las reglas y un agente de IA opera tu cuenta solo dentro de ellas.",
+    "Vale para Belo: tu agente propone, tú das el vale. Prototipo del reto de Belo, Hackatón 30X: tú pones las reglas y un agente de IA opera tu cuenta solo dentro de ellas.",
 };
 
 export const viewport: Viewport = {
