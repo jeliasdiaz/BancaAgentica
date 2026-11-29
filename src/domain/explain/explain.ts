@@ -60,7 +60,7 @@ export function explain(op: OperationRecord): Explanation {
   const base = op.baseCurrency ?? "COLt";
   const detail = op.verdictDetail ?? {};
   const mandateName = op.mandateTemplate ? TEMPLATES[op.mandateTemplate].name : null;
-  const mandate = mandateName ? `tu mandato ${mandateName}` : "tu mandato";
+  const mandate = mandateName ? `tu mandato «${mandateName}»` : "tu mandato";
 
   const what = whatHappened(op);
   const why = whyIt(op, { base, detail, mandate });
