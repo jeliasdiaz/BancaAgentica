@@ -112,3 +112,28 @@ a {
     transform: none;
   }
 }
+
+/* Profile sprite (/empezar): a short hop when the leading profile changes, slow breathing at rest. */
+.sprite-hop {
+  animation: sprite-hop 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sprite-breathe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sprite-breathe 3.2s ease-in-out infinite;
+}
+@keyframes sprite-hop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-10%); }
+  100% { transform: translateY(0); }
+}
+@keyframes sprite-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.025); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprite-hop,
+  .sprite-breathe {
+    animation: none;
+  }
+}
