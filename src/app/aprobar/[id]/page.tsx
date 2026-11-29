@@ -65,6 +65,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <section className="mt-4">
+        {pending ? <p className="mb-2 text-sm font-medium text-accent">Paso 3 de 3: decides tú</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Tone tone={status.tone}>{pending && !canDecide ? "Esperando a su dueño" : status.label}</Tone>
           {pending && op.approvalExpiresAt ? (
@@ -120,7 +121,7 @@ async function Approval({ params }: { params: Promise<{ id: string }> }) {
       ) : pending ? (
         <>
           <p className="mt-4 max-w-prose text-sm leading-6 text-ink-2">
-            Si apruebas, el motor vuelve a revisar los límites duros con el precio de ese momento antes de ejecutar.
+            Si apruebas, la operación se hace: antes se revisan otra vez los límites con el precio de ese momento. Si rechazas, no se mueve nada. En los dos casos queda explicado en tu actividad.
           </p>
           <div className="flex-1" />
           <ApprovalActions operationId={op.id} />

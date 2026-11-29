@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { unfreezeCard } from "@/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CreateSandbox } from "@/components/create-sandbox";
+import { DemoSteps } from "@/components/demo-steps";
 import { TimeLeft } from "@/components/time-left";
 import { ChevronRight, SectionTitle, Skeleton, Tone, Wordmark } from "@/components/ui";
 import { formatAmount } from "@/domain/money";
@@ -10,8 +11,9 @@ import { blocksOf, STATUS, templateName, templateSummary, timeOf, titleOf } from
 import { currentAccount } from "@/server/current-account";
 import { getServices } from "@/services";
 
-// Inicio (docs/arquitectura.md §8): what waits for the person first, then the card, balances,
-// the mandate and the activity, each explained from the record.
+// Inicio (docs/arquitectura.md §8): one line on what this is and for whom, what waits for the person,
+// one primary next step, the demo path in three steps, then the card, balances, the mandate and the
+// activity, each explained from the record.
 
 export default function Home() {
   return (
@@ -19,6 +21,15 @@ export default function Home() {
       <header className="flex h-12 items-center">
         <Wordmark />
       </header>
+      <section className="mt-6">
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-balance">
+          Deja que un agente de IA use tu cuenta de Belo, con reglas que pones tú
+        </h1>
+        <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
+          Esas reglas son tu mandato: lo que el agente hace solo, lo que te pregunta antes y lo que nunca puede hacer.
+          Aquí lo pruebas con plata de mentira.
+        </p>
+      </section>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent />
       </Suspense>
@@ -36,26 +47,36 @@ async function HomeContent() {
   return (
     <>
       <AutoRefresh />
-      <section className="mt-6">
+      <section className="mt-8">
         <p className="text-sm text-ink-2">
-          {!shared ? "Tu cuenta de demo" : canDecide ? "Cuenta de demo compartida, tú decides" : "Cuenta de demo compartida, solo lectura"}
+          {!shared ? "Tu cuenta de demo" : canDecide ? "Cuenta de demo compartida, tú decides" : "Cuenta de demo compartida, solo para mirar"}
         </p>
-        <h1 className="mt-1 text-[28px] leading-tight font-semibold tracking-tight text-balance">
-          {pending === 0
-            ? "Nada por aprobar"
-            : `${canDecide ? "Tienes" : "Hay"} ${pending} ${pending === 1 ? "operación" : "operaciones"} por aprobar`}
-        </h1>
+        <h2 className="mt-1 text-[20px] leading-tight font-semibold tracking-tight text-balance">
+          {!canDecide
+            ? "Para probarlo, crea tu cuenta de demo"
+            : pending === 0
+              ? "Nada por aprobar"
+              : `Tienes ${pending} ${pending === 1 ? "operación" : "operaciones"} por aprobar`}
+        </h2>
         {!canDecide ? (
-          <div className="mt-3">
+          <div className="mt-2">
             <p className="max-w-prose text-[15px] leading-6 text-ink-2">
-              Aquí solo decide su dueño. Para aprobar, rechazar y conectar tu propio agente, crea tu cuenta de demo.
+              Aquí solo decide su dueño. En tu cuenta, en un toque, apruebas, rechazas y conectas tu propio agente.
             </p>
             <CreateSandbox />
           </div>
         ) : pending === 0 ? (
-          <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
-            Cuando tu agente proponga algo que tu mandato no deja pasar solo, aparece aquí para que lo decidas.
-          </p>
+          <>
+            <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">
+              Cuando tu agente pida algo que tus reglas no dejan pasar solo, aparece aquí para que lo decidas.
+            </p>
+            <Link
+              href="/simulador"
+              className="btn-press mt-3 inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-ink no-underline hover:bg-accent-hover"
+            >
+              Haz que tu agente pida un pago
+            </Link>
+          </>
         ) : null}
       </section>
 
@@ -80,6 +101,8 @@ async function HomeContent() {
           ))}
         </ul>
       ) : null}
+
+      <DemoSteps />
 
       <section className="mt-10">
         <SectionTitle>Tarjeta</SectionTitle>
@@ -149,7 +172,11 @@ async function HomeContent() {
         <SectionTitle>Actividad</SectionTitle>
         {activity.length === 0 ? (
           <p className="text-[15px] leading-6 text-ink-2">
-            Todavía no hay movimientos. Lo que haga o proponga tu agente queda aquí, explicado.
+            Todavía no hay movimientos. Lo que haga o pida tu agente queda aquí, con el porqué.{" "}
+            <Link href="/simulador" className="text-accent">
+              Empieza en el simulador
+            </Link>
+            .
           </p>
         ) : (
           <ul className="rounded-2xl border border-line bg-surface">
@@ -192,7 +219,7 @@ function sentence(text: string): string {
 
 function HomeSkeleton() {
   return (
-    <div className="mt-6" aria-busy="true" aria-label="Cargando tu cuenta">
+    <div className="mt-8" aria-busy="true" aria-label="Cargando tu cuenta">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="mt-3 h-8 w-64" />
       <Skeleton className="mt-8 h-20 w-full" />

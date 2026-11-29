@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { StepTag } from "@/components/demo-steps";
 import { ArrowLeft } from "@/components/ui";
 
-// The frame of every inner page: back to Inicio, a title and a one-line purpose.
+// The frame of every inner page: back to Inicio, where it sits in the demo path, a title and a one-line purpose.
 
-export function PageShell({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+export function PageShell({ title, lead, step, children }: { title: string; lead: string; step?: string; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-16">
       <header className="flex h-12 items-center">
@@ -17,6 +18,7 @@ export function PageShell({ title, lead, children }: { title: string; lead: stri
         </Link>
       </header>
       <section className="mt-4">
+        {step ? <StepTag>{step}</StepTag> : null}
         <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-balance">{title}</h1>
         <p className="mt-2 max-w-prose text-[15px] leading-6 text-ink-2">{lead}</p>
       </section>

@@ -21,7 +21,11 @@ export const metadata: Metadata = { title: "Tu mandato · Mandatos para Belo" };
 
 export default function MandatePage() {
   return (
-    <PageShell title="Tu mandato" lead="Lo que tu agente puede hacer con tu plata, con qué límites y hasta cuándo. Solo tú lo cambias.">
+    <PageShell
+      step="Paso 1 de 3"
+      title="Tus reglas"
+      lead="Tu mandato: lo que tu agente puede hacer con tu plata, con qué límites y hasta cuándo. Solo tú lo cambias."
+    >
       <Suspense fallback={<MandateSkeleton />}>
         <MandateContent />
       </Suspense>
