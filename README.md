@@ -1,7 +1,7 @@
 # VALE · para Belo
 
 **Vale para Belo: tu agente propone, tú das el vale.** VALE significa **V**igila, **A**prueba, **L**imita y **E**xplica. Reto Belo · Banca agéntica · Hackathon 30X. Técnicamente, VALE implementa mandatos (como AP2) para agentes de IA: es la capa de permisos que deja que cualquier agente de IA
-(Claude, ChatGPT…) opere una cuenta de Belo sin riesgo. La persona firma un mandato (qué puede hacer
+(probado con Claude y Gemini CLI; cualquiera que hable MCP) opere una cuenta de Belo con límites que el agente no puede saltarse. La persona firma un mandato (qué puede hacer
 el agente, con qué límites y hasta cuándo); el agente propone; un motor de reglas decide `auto`,
 `aprobar` o `bloquear`; lo importante lo aprueba la persona desde el celular, y todo queda explicado
 con cifras del registro.
@@ -47,6 +47,7 @@ En los tres, un destinatario nuevo se bloquea. Detalle: [docs/mandatos.md](docs/
 - **Defensa estructural:** no adivinamos si un texto es malicioso; hacemos que no importe.
 - **Cualquier agente:** dos IA distintas reciben el mismo veredicto ante la misma orden.
   Compruébalo con `node scripts/same-verdict.mjs` y [docs/segundo-cliente.md](docs/segundo-cliente.md) (PR #88).
+- **Cuida el costo:** convertir USDT a pesos en Belo costaba 2,22 % de spread el 29-nov (API pública); con `spread_max` el agente no convierte si el spread pasa del tope que fijó la persona.
 - **Cifras del registro:** montos, tasa, costo y regla salen de los datos, nunca del modelo.
 - **Belo de verdad:** precios en vivo de la API pública de Belo y tasas de rendimiento leídas del MCP
   real de Belo (solo lectura), con fuente y fecha.
@@ -64,82 +65,18 @@ Pitch, guion de la demo y fuentes de las cifras: [docs/pitch.md](docs/pitch.md).
 | 5. Interfaz móvil: pendientes y aprobar | Listo: inicio, /aprobar, /mandato, /simulador, /conectar y /empezar (PR #77 y #85) |
 | 6. Deploy en Vercel y conexión desde Claude.ai | Listo: https://banca-agentica.vercel.app, conectado desde Claude.ai |
 
-## Correr el proyecto
+## Cómo lo probaría Belo (piloto)
 
-Requiere Node 20 o superior.
+1. **Adaptador real:** cambiar el Belo simulado por su API detrás del mismo puerto (`BeloPort`); el motor no se toca.
+2. **Identidad:** OAuth con la cuenta de Belo en lugar del token en la URL, y el mandato firmado dentro de la app de Belo.
+3. **Grupo pequeño:** usuarios internos o freelancers que ya cobran en USDT, con el nivel «Yo apruebo todo» al inicio.
+4. **Qué se mide:** operaciones que salieron solas, aprobaciones respondidas a tiempo, intentos frenados y cero movimientos fuera del mandato.
 
-```bash
-npm install
-cp .env.example .env.local   # y llena las variables (ver abajo)
-npm test                     # motor, matriz, precios y fechas
-npm run db:migrate           # crea las tablas en Supabase
-npm run db:check             # verifica tablas, RLS y migraciones
-npm run dev                  # http://localhost:3000
-```
+Detalle: [docs/propuesta.md §14](docs/propuesta.md#14-riesgos-y-cómo-los-respondemos).
 
-| Variable | Para qué |
-|---|---|
-| `DATABASE_URL` | Pooler de Supabase en modo transacción (puerto 6543): la app |
-| `DATABASE_URL_MIGRATIONS` | Pooler en modo sesión (puerto 5432): migraciones |
-| `SESSION_SECRET` | Firmar la cookie de la demo |
-| `CRON_SECRET` | Proteger la ruta del cron |
-| `OWNER_KEY` | Llave del dueño de la cuenta demo compartida (24 caracteres o más). Cambiarla anula las cookies de dueño anteriores |
-| `SERVICES` | `fake` (por defecto, en memoria: una copia por instancia) o `db` (Postgres: la misma cuenta en todas las instancias; es lo que va en Vercel) |
-| `MCP_DEMO_TOKEN` | Token fijo (24 caracteres o más) para conectar un agente a la cuenta demo compartida, como el conector de Claude.ai de la demo. Funciona con `fake` y con `db` |
-| `MCP_PROPOSALS_PER_MINUTE` | Tope de propuestas por minuto por agente (por defecto 10). Congelar la tarjeta no cuenta |
+## Para desarrolladores
 
-## Conectar un agente por MCP
-
-El servidor MCP está en `/api/mcp`, con `Authorization: Bearer <token>`. También está en
-`/api/mcp/<token>`, para clientes que no pueden mandar ese encabezado.
-
-- **Claude Code:** `claude mcp add --transport http belo-mandatos http://localhost:3000/api/mcp --header "Authorization: Bearer $MCP_DEMO_TOKEN"`
-- **Claude.ai:** Personalizar → Conectores → Agregar conector personalizado.
-  - URL: `https://banca-agentica.vercel.app/api/mcp/<token>`
-  - Elegir "No sign-in" y no agregar encabezados.
-  - Va así porque Claude.ai reserva `Authorization` para OAuth y los nombres de encabezado propios necesitan aprobación de Anthropic.
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector`, transporte Streamable HTTP, con cualquiera de las dos formas.
-
-## Cuentas de demo y tokens (para la interfaz)
-
-Cada navegador ve su propia cuenta de demo o, si no tiene, la compartida (`demo`). La cuenta sale siempre
-de una cookie firmada con `SESSION_SECRET` (`bm_session`), nunca del cuerpo de la petición.
-
-| Ruta | Qué hace |
-|---|---|
-| `POST /api/demo` | Crea una cuenta sembrada (`{ "template": "escudo" }` es opcional) y deja la cookie |
-| `GET /api/demo` | Qué cuenta ve este navegador: `{ accountId, shared }` |
-| `POST /api/demo/reset` | Reinicia la cuenta propia. La compartida, solo su dueño o `Authorization: Bearer <CRON_SECRET>` |
-| `POST /api/demo/owner` | `{ "key": "<OWNER_KEY>" }` deja la cookie de dueño de la cuenta compartida. La usa `/entrar#<OWNER_KEY>` |
-| `DELETE /api/demo/owner` | Olvida la cookie de este navegador |
-| `GET /api/connections` | Agentes conectados a la cuenta |
-| `POST /api/connections` | Token nuevo (`{ "label": "Claude de Ana" }` es opcional), que se muestra una sola vez, con `mcpUrl` para Claude.ai y `claudeCode` |
-| `DELETE /api/connections/<id>` | Desconecta un agente: su token deja de servir al instante |
-
-En la cuenta compartida cualquiera puede mirar, pero solo decide su dueño (aprobar, rechazar, descongelar, tokens y
-reinicio). Sin `OWNER_KEY` no decide nadie.
-
-En páginas y server actions, `currentAccount()` (`src/server/current-account.ts`) devuelve la misma cuenta y
-`canDecide`. Toda server action que actúe como la persona tiene que revisarlo.
-Con `SERVICES=fake`, cada instancia de Vercel guarda sus cuentas en memoria: una cuenta propia puede
-desaparecer en un arranque en frío y el navegador vuelve a la compartida. Con `SERVICES=db` eso no pasa.
-
-El token en la URL puede quedar en los registros del servidor. Para la demo, con datos ficticios, sirve; en
-producción iría OAuth con la identidad de Belo.
-
-Si la contraseña de la base tiene caracteres especiales (`@ # : / ? %`), va codificada en la URL
-(`@` → `%40`, `#` → `%23`).
-
-## Estructura
-
-```
-src/domain/engine/   motor de mandatos (puro): evaluate(), cobros con tarjeta, reglas y plantillas
-src/domain/          dinero en decimal, cotizaciones, fechas en hora local
-src/db/              esquema Drizzle y cliente Postgres
-drizzle/             migraciones SQL
-data/                foto de precios de respaldo (API pública de Belo)
-docs/                propuesta, reto, mandatos, arquitectura, simulación de Belo
-```
+Correr el proyecto, variables, conectar un agente por MCP, cuentas de demo y estructura: [docs/desarrollo.md](docs/desarrollo.md).
 
 ## Datos
 
