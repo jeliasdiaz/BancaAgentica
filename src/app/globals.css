@@ -1,46 +1,67 @@
 @import "tailwindcss";
 
 /*
- * Mandatos: a calm, paper-and-ink interface for approving what an agent proposes.
- * One accent (deep green) belongs to the act of approving; amber marks what waits for the person;
- * red marks what the mandate stopped. Everything else is ink on paper.
+ * Mandatos: the permission layer for an agent that operates a Belo account (Hackathon 30X prototype).
+ * Look follows Belo's public style in our own words: cool white canvas, near-black ink, one electric
+ * violet for the main action, soft rounded cards and pill buttons. Status colors are small and labelled:
+ * green = it went through on its own, amber = it waits for the person, red = the mandate stopped it.
  */
 :root {
-  --paper: #f6f4ef;
+  /* Base (names shared with every screen: keep them) */
+  --paper: #f4f4f7;
   --surface: #ffffff;
-  --ink: #1a1915;
-  --ink-2: #5b574f;
-  --line: #e2ded5;
-  --line-strong: #cfc9bd;
-  --accent: #0b5d4b;
-  --accent-hover: #094d3e;
+  --ink: #0f0e13;
+  --ink-2: #5c5967;
+  --line: #e7e6ec;
+  --line-strong: #d3d1db;
+  --accent: #5d18d1;
+  --accent-hover: #4b12ae;
   --accent-ink: #ffffff;
-  --accent-tint: #e3efe9;
-  --wait: #8a4b00;
-  --wait-tint: #fbefd9;
-  --stop: #a3261c;
-  --stop-tint: #fbe6e2;
-  --focus: #0b5d4b;
+  --accent-tint: #efe9fd;
+  --wait: #8f4c00;
+  --wait-tint: #fdf0da;
+  --stop: #b42318;
+  --stop-tint: #fde8e5;
+  --focus: #5d18d1;
+  /* New */
+  --ok: #067a52;
+  --ok-tint: #e0f5ec;
+  --brand-deep: #1c0d40;
+  --brand-deep-ink: #ffffff;
+  --brand-deep-ink-2: #c9bdf2;
+  --brand-glow: #8b5cf6;
+  --brand-mint: #34e0a8;
+  --elev-card: 0 1px 2px rgb(20 10 50 / 0.04), 0 10px 28px -14px rgb(60 20 140 / 0.18);
+  --elev-pop: 0 2px 6px rgb(20 10 50 / 0.06), 0 18px 40px -16px rgb(60 20 140 / 0.3);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #121310;
-    --surface: #1b1c18;
-    --ink: #edebe4;
-    --ink-2: #a8a499;
-    --line: #2c2d28;
-    --line-strong: #3c3d37;
-    --accent: #4bb08f;
-    --accent-hover: #5cc29f;
-    --accent-ink: #08140f;
-    --accent-tint: #15291f;
+    --paper: #0b0a10;
+    --surface: #16141d;
+    --ink: #f3f2f7;
+    --ink-2: #aaa6b6;
+    --line: #26232f;
+    --line-strong: #3a3645;
+    --accent: #a88dff;
+    --accent-hover: #bba6ff;
+    --accent-ink: #13082d;
+    --accent-tint: #241a40;
     --wait: #f0b45c;
     --wait-tint: #2b2214;
     --stop: #f28b7f;
     --stop-tint: #2e1815;
-    --focus: #4bb08f;
+    --focus: #a88dff;
+    --ok: #4fd1a1;
+    --ok-tint: #10271f;
+    --brand-deep: #221448;
+    --brand-deep-ink: #ffffff;
+    --brand-deep-ink-2: #c9bdf2;
+    --brand-glow: #8b5cf6;
+    --brand-mint: #34e0a8;
+    --elev-card: 0 0 0 1px rgb(255 255 255 / 0.02);
+    --elev-pop: 0 18px 40px -16px rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }
@@ -60,7 +81,19 @@
   --color-wait-tint: var(--wait-tint);
   --color-stop: var(--stop);
   --color-stop-tint: var(--stop-tint);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-deep-ink: var(--brand-deep-ink);
+  --color-brand-deep-ink-2: var(--brand-deep-ink-2);
+  --color-brand-glow: var(--brand-glow);
+  --color-brand-mint: var(--brand-mint);
+  --radius-card: 24px;
+  --radius-control: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: var(--elev-card);
+  --shadow-pop: var(--elev-pop);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -72,7 +105,23 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-feature-settings: "cv11" 1;
+  letter-spacing: -0.006em;
   caret-color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.022em;
+}
+
+/* Deep violet hero card: the one dark, branded surface per screen (balance, mandate summary). */
+.brand-card {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(139 92 246 / 0.45), transparent 60%),
+    var(--brand-deep);
+  color: var(--brand-deep-ink);
 }
 
 ::selection {
@@ -83,7 +132,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 a {
